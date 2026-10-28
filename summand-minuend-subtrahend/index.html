@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:,">
+  <title>Der Fall der Zahlenkarten</title>
+  <link rel="stylesheet" href="../shared/card-chain.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { deck } from './deck.js';
+    import { mount } from '../shared/card-chain-ui.js';
+    mount(document.getElementById('app'), deck);
+  </script>
+</body>
+</html>
