@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { set } from '../klammerregel/questions.js';
+import { validateSet } from '../shared/validate-rechenbaum.js';
+import { tokenize, parse, evaluate, readyOps } from '../shared/expression.js';
+import {
+  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, next, toPart2, summary,
+} from '../shared/rechenbaum-game.js';
+
+test('question set is valid', () => {
+  assert.deepEqual(validateSet(set), []);
+});
+
+test('25 order questions and 15 bracket questions', () => {
+  assert.equal(set.order.length, 25);
+  assert.equal(set.brackets.length, 15);
+});
+
+// Plays the current question perfectly using only the public engine.
+function solve(state) {
+  const c = current(set, state);
+  if (c.part === 'order') {
+    const root = parse(tokenize(c.expr));
+    while (current(set, state).stage === 'tap') state = tapOp(set, state, readyOps(root, state.q.done)[0]).state;
+    return answer(set, state, evaluate(root)).state;
+  }
+  const n = tokenize(c.item.expr ?? c.item.left).filter((t) => t.t === 'num').length;
+  if (c.kind === 'compare') {
+    for (const sym of ['<', '=', '>']) {
+      const r = compare(set, state, sym);
+      if (r.outcome.type === 'solved') return r.state;
+    }
+  }
+  if (c.kind === 'remove') {
+    for (let k = 0; k < n; k++) {
+      const r = removePair(set, state, k);
+      if (r.outcome.type === 'solved') return r.state;
+    }
+  }
+  for (let a = 0; a < n; a++) {
+    for (let b = a + 1; b < n; b++) {
+      const r = placeBracket(set, state, a, b);
+      if (r.outcome.type === 'solved') return r.state;
+    }
+  }
+  throw new Error(`no solution for ${JSON.stringify(c.item)}`);
+}
+
+test('a perfect run through a shuffled game earns every star', () => {
+  let s = start(newRun(set, Math.random));
+  while (s.part === 'order') s = next(set, solve(s)).state;
+  assert.equal(s.part, 'break');
+  s = toPart2(s);
+  while (s.part === 'brackets') s = next(set, solve(s)).state;
+  assert.equal(s.part, 'done');
+  const sum = summary(set, s);
+  assert.equal(sum.stars, sum.max);
+  assert.equal(sum.bestStreak, 40);
+});

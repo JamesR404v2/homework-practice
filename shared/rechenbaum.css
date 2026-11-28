@@ -1,0 +1,109 @@
+/* Rechenbaum game. Builds on card-chain.css (colours, card, buttons, inputs). */
+:root { --op: #2f6fb3; --op-ink: #fff; --gold: #c98a00; --sel-bg: #e3efe9; }
+@media (prefers-color-scheme: dark) {
+  :root { --op: #79aee6; --op-ink: #0d1a28; --gold: #f2c14e; --sel-bg: #1f3a32; }
+}
+
+/* HUD */
+.hud { margin: 0 0 14px; }
+.hud-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.hud-line.small { color: var(--muted); font-size: .9rem; margin-top: 6px; min-height: 1.3em; }
+.hud-part { font-weight: 600; }
+.hud-stars { color: var(--gold); font-weight: 700; font-size: 1.1rem; }
+.bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s ease; }
+.streak { color: var(--trap); font-weight: 600; animation: pop .35s ease-out; }
+
+/* Card */
+.card-head { display: flex; justify-content: space-between; align-items: center; margin: 0 0 6px; }
+.card-head .num { margin: 0; }
+.qstars { font-size: 1.25rem; letter-spacing: 2px; }
+.qstars .on { color: var(--gold); }
+.qstars .off { color: var(--line); }
+.won .qstars { display: inline-block; animation: pop .45s ease-out; }
+.card.center { text-align: center; }
+.help { color: var(--muted); font-size: .95rem; margin: -8px 0 14px; }
+.card.center .help, .card .rule + .help { margin: 0 0 14px; }
+.rule { background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; }
+ol.steps { padding-left: 1.3em; margin: 0 0 14px; }
+ol.steps li { margin: 0 0 8px; }
+.actions { display: flex; align-items: center; gap: 16px; }
+button:disabled { opacity: .4; cursor: default; }
+button.next { width: 100%; margin-top: 4px; font-size: 1.1rem; padding: 14px; }
+.card .link { display: block; margin-top: 8px; }
+.actions .link { margin-top: 0; }
+.score { font-size: 1.6rem; font-weight: 700; color: var(--gold); margin: 4px 0 10px; }
+.trophy { font-size: 3rem; margin: 0; line-height: 1.2; animation: pop .6s ease-out; }
+.record { color: var(--accent); font-weight: 700; font-size: 1.15rem; }
+.msg.good { color: var(--ok); font-weight: 600; }
+.msg.bad { color: var(--trap); }
+.earned { color: var(--gold); white-space: nowrap; }
+
+/* SVG expression rows and tree */
+.rb .card { padding: 16px 14px 18px; }
+.rb-svg {
+  display: block; width: calc(100% + 16px); margin: 4px -8px 16px; overflow: visible;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.rb-svg text {
+  font: 600 21px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums; text-anchor: middle; fill: var(--ink);
+}
+.rb-svg .hit { fill: transparent; pointer-events: all; }
+.rb-svg [role="button"] { cursor: pointer; outline: none; }
+.rb-svg [role="button"]:focus-visible .ntile, .rb-svg [role="button"]:focus-visible .face { stroke: var(--accent); stroke-width: 3; }
+.ntile { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.paren { font-size: 32px !important; font-weight: 400 !important; }
+.paren.placed { fill: var(--accent) !important; font-weight: 700 !important; }
+.eq { fill: var(--muted) !important; }
+.rb-svg .sign { font-size: 26px; font-weight: 500; }
+.res { fill: var(--accent) !important; font-size: 23px !important; }
+.op .face { fill: var(--op); }
+.op text { fill: var(--op-ink); font-size: 24px; }
+.op.done .face { fill: var(--line); }
+.op.done > text { fill: var(--muted); }
+.badge circle { fill: var(--accent); }
+.badge text { fill: var(--accent-ink); font-size: 12px; font-weight: 700; }
+.numtok.sel .ntile { stroke: var(--accent); stroke-width: 3; fill: var(--sel-bg); }
+.wire { stroke: var(--muted); stroke-width: 2; fill: none; }
+.dot { fill: var(--op); }
+.dot-sign { fill: var(--op-ink) !important; font-size: 18px !important; }
+.rbox { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.rbox.final { stroke-width: 2.5; }
+.rbox.active { stroke: var(--accent); stroke-width: 3; animation: glow 1.4s ease-in-out infinite; }
+.rbox-val { font-size: 17px !important; }
+.rbox-val.ask { fill: var(--accent) !important; }
+.group rect { fill: var(--sel-bg); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; }
+.group.flash rect { fill: var(--trap-bg); stroke: var(--trap); }
+.passive .tok, .passive text { pointer-events: none; }
+
+/* Compare */
+.cmp { display: flex; justify-content: center; gap: 14px; margin: 0 0 12px; }
+.cmp button { width: 68px; height: 56px; padding: 0; font-size: 1.7rem; background: var(--op); color: var(--op-ink); }
+.cmp button.picked { background: var(--accent); color: var(--accent-ink); opacity: 1; }
+
+/* Feedback animations */
+.flash, .op.flash, .group.flash { animation: shake .4s ease-in-out; }
+.op.flash .face { fill: var(--trap); }
+input.flash { border-color: var(--trap); }
+.cmp button.flash { background: var(--trap); }
+.node.pop, .op, .numtok.sel { transform-box: fill-box; transform-origin: center; }
+.node.pop { animation: pop .35s ease-out; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes glow { 50% { stroke-opacity: .35; } }
+
+/* Finish */
+.done { position: relative; overflow: hidden; }
+.confetti span {
+  position: absolute; top: -30px; color: var(--gold); font-size: 20px; pointer-events: none;
+  animation: fall 2s ease-in forwards;
+}
+.confetti span:nth-child(3n) { color: var(--accent); }
+.confetti span:nth-child(4n) { color: var(--op); }
+@keyframes fall { to { transform: translateY(520px) rotate(320deg); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .confetti { display: none; }
+}
