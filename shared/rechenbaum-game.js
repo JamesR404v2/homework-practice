@@ -4,13 +4,16 @@
 //
 // Question set: { id, title, order: [expr], brackets: [item], ranks: [[minShare, name], ...] }
 //   item: { kind: 'target', expr, target } | { kind: 'round', expr } | { kind: 'remove', expr } | { kind: 'compare', left, right }
+//       | { kind: 'expand', expr } | { kind: 'factor', expr }   (Verteilungsgesetz, see distributive.js)
+//   parts: { order: { name, intro }, brackets: { name, intro, rules? } }   (texts for the screens)
 import {
   tokenize, parse, evaluate, isNatural, blockReason, stripBrackets, orderValues, withBracket, withoutPair, bracketPairs,
 } from './expression.js';
+import { plan } from './distributive.js';
 
 export const MAX_STARS = 3;
 
-const freshQ = () => ({ done: [], mistakes: 0, solved: false });
+const freshQ = () => ({ done: [], step: 0, mistakes: 0, solved: false });
 
 function shuffled(n, rng) {
   const a = Array.from({ length: n }, (_, i) => i);
@@ -130,6 +133,27 @@ export function compare(set, state, sym) {
   const truth = left < right ? '<' : left > right ? '>' : '=';
   state = withQ(state, { picked: sym });
   return sym === truth ? solved(state, { left, right }) : mistake(state, { type: 'wrong' });
+}
+
+// Verteilungsgesetz questions: one step at a time. `input` is an option index (choose), a token index (tap)
+// or a number (fill).
+export function stepAnswer(set, state, input) {
+  const c = current(set, state);
+  if ((c.kind !== 'expand' && c.kind !== 'factor') || c.stage !== 'open') return ignored(state);
+  const { steps } = plan(c.item);
+  const k = state.q.step ?? 0;
+  const st = steps[k];
+  if (st.type === 'choose' && !(input >= 0 && input < st.options.length)) return ignored(state);
+  if (st.type === 'tap') {
+    const tok = tokenize(c.item.expr)[input];
+    if (tok?.t !== 'num') return ignored(state);
+    if (!st.targets.includes(input)) return mistake(state, { type: 'wrong', step: k, value: tok.v });
+  }
+  if (st.type === 'choose' && input !== st.correct) return mistake(state, { type: 'wrong', step: k });
+  if (st.type === 'fill' && input !== st.value) return mistake(state, { type: 'wrong', step: k });
+  const next = withQ(state, { step: k + 1 });
+  if (k + 1 === steps.length) return solved(next, { value: st.value });
+  return { state: next, outcome: { type: 'step', step: k + 1 } };
 }
 
 // Flow ---------------------------------------------------------------------------------------------------

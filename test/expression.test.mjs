@@ -16,7 +16,7 @@ test('tokenize reads numbers, plus, both minus signs and brackets', () => {
 });
 
 test('tokenize rejects anything else', () => {
-  assert.throws(() => tokenize('12 : 4'));
+  assert.throws(() => tokenize('2 ^ 3'));
 });
 
 test('without brackets the expression is computed left to right', () => {
@@ -139,4 +139,19 @@ test('blockReason: Punkt vor Strich, and several multiplications left to right',
 test('orderValues and format handle multiplication', () => {
   assert.deepEqual([...orderValues(tokenize('2 + 3 * 4'))].sort((x, y) => x - y), [14, 20]);
   assert.equal(format(tokenize('(2+3)*4')), '(2 + 3) · 4');
+});
+
+// Division -------------------------------------------------------------------------------------------------
+
+test('division is a point operation like multiplication', () => {
+  assert.equal(evaluate(P('84 : 7 + 56 : 7').root), 20);
+  assert.equal(evaluate(P('(84 + 56) : 7').root), 20);
+  assert.equal(format(tokenize('84:7')), '84 : 7');
+  const a = P('20 - 12 : 4');
+  assert.equal(blockReason(a.root, [], opAt(a.tokens, 0)), 'dot-before-dash');
+});
+
+test('isNatural is false when a division does not come out even', () => {
+  assert.equal(isNatural(P('7 : 2 + 1').root), false);
+  assert.equal(isNatural(P('8 : 2 + 1').root), true);
 });

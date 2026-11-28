@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, next, toPart2, summary,
+  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, stepAnswer, next, toPart2, summary,
 } from '../shared/rechenbaum-game.js';
 import { tokenize } from '../shared/expression.js';
 
@@ -15,6 +15,7 @@ const set = {
     { kind: 'compare', left: '37 - 19 + 11', right: '37 - (19 + 11)' },
   ],
   ranks: [[0.9, 'Profi'], [0, 'Lehrling']],
+  parts: { order: { name: 'A', intro: 'a' }, brackets: { name: 'B', intro: 'b' } },
 };
 
 const opAt = (expr, nth) => tokenize(expr).flatMap((t, i) => (t.t === 'op' ? [i] : []))[nth];
@@ -187,4 +188,39 @@ test('a multiplication question: Punkt vor Strich when tapping, and the left-to-
   t = tapOp(mul, t, opAt('20 + 3 * 5', 0)).state;
   assert.deepEqual(answer(mul, t, 115).outcome, { type: 'wrong', reason: 'ignored-dot-before-dash' });
   assert.deepEqual(answer(mul, t, 35).outcome, { type: 'solved', stars: 3, value: 35 });
+});
+
+// Verteilungsgesetz questions -------------------------------------------------------------------------------
+
+const dist = { ...set, brackets: [{ kind: 'expand', expr: '(30 + 4) * 6' }, { kind: 'factor', expr: '14 * 7 + 16 * 7' }] };
+const distAt = (i) => ({ ...start(newRun(dist, keep)), part: 'brackets', i });
+
+test('Ausmultiplizieren: choose the expansion, fill the products and the sum; every slip costs a heart', () => {
+  let r = stepAnswer(dist, distAt(0), 1); // options rotate per question; find the wrong one
+  const correct = [0, 1, 2].find((k) => stepAnswer(dist, distAt(0), k).outcome.type === 'step');
+  const wrong = [0, 1, 2].find((k) => k !== correct);
+  r = stepAnswer(dist, distAt(0), wrong);
+  assert.deepEqual(r.outcome, { type: 'wrong', step: 0 });
+  r = stepAnswer(dist, r.state, correct);
+  assert.deepEqual(r.outcome, { type: 'step', step: 1 });
+  r = stepAnswer(dist, r.state, 180);
+  r = stepAnswer(dist, r.state, 23);
+  assert.deepEqual(r.outcome, { type: 'wrong', step: 2 });
+  r = stepAnswer(dist, stepAnswer(dist, r.state, 24).state, 204);
+  assert.deepEqual(r.outcome, { type: 'solved', stars: 1, value: 204 });
+});
+
+test('Ausklammern: tapping a number that is not in both parts is a slip, tapping a sign does nothing', () => {
+  const s = distAt(1);
+  assert.deepEqual(stepAnswer(dist, s, 0).outcome, { type: 'wrong', step: 0, value: 14 });
+  assert.equal(stepAnswer(dist, s, 1).outcome.type, 'ignored');
+  let r = stepAnswer(dist, s, 6);
+  assert.deepEqual(r.outcome, { type: 'step', step: 1 });
+  r = stepAnswer(dist, stepAnswer(dist, r.state, 30).state, 210);
+  assert.deepEqual(r.outcome, { type: 'solved', stars: 3, value: 210 });
+  assert.equal(stepAnswer(dist, r.state, 210).outcome.type, 'ignored');
+});
+
+test('stepAnswer does nothing on other kinds of questions', () => {
+  assert.equal(stepAnswer(set, atPart2(), 0).outcome.type, 'ignored');
 });

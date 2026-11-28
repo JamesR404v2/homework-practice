@@ -1,7 +1,8 @@
 // Checks a Rechenbaum question set. Returns a list of error strings (empty = valid).
 import {
-  tokenize, parse, evaluate, isNatural, stripBrackets, withBracket, withoutPair, bracketPairs, format,
+  tokenize, parse, evaluate, isNatural, stripBrackets, withBracket, withoutPair, bracketPairs, format, calc,
 } from './expression.js';
+import { shape } from './distributive.js';
 
 function tryParse(src) {
   try {
@@ -49,6 +50,25 @@ const CHECKS = {
     const removable = pairs.filter((_, k) => evaluate(parse(withoutPair(p.tokens, k))) === value).length;
     return removable === 1 ? [] : [`exactly one bracket must be removable, found ${removable}`];
   },
+  expand(item) {
+    const p = tryParse(item.expr);
+    if (p.error) return [p.error];
+    const sh = shape(item.expr);
+    if (sh?.kind !== 'expand') return ['needs the form (a + b) · c or (a − b) · c'];
+    if (!isNatural(p.root)) return ['not natural numbers on the way'];
+    if (sh.a % 10 !== 0 && sh.b % 10 !== 0) return ['one number in the bracket should be a full ten'];
+    return [];
+  },
+  factor(item) {
+    const p = tryParse(item.expr);
+    if (p.error) return [p.error];
+    const sh = shape(item.expr);
+    if (sh?.kind !== 'factor') return ['needs the form a · c ± b · c, c · a ± c · b or a : c ± b : c'];
+    if (!isNatural(p.root)) return ['not natural numbers on the way'];
+    if (new Set([sh.a, sh.b, sh.c]).size !== 3) return ['the three numbers must differ, so the common one is clear'];
+    if (calc(sh.op, sh.a, sh.b) % 10 !== 0) return ['the bracket should give a full ten'];
+    return [];
+  },
   compare(item) {
     const l = tryParse(item.left);
     const r = tryParse(item.right);
@@ -79,6 +99,8 @@ export function validateSet(set) {
     if (!check) return errors.push(`${label}: unknown kind`);
     for (const e of check(item)) errors.push(`${label}: ${e}`);
   });
+  const named = (p) => typeof p?.name === 'string' && typeof p?.intro === 'string';
+  if (!named(set.parts?.order) || !named(set.parts?.brackets)) errors.push('parts.order and parts.brackets need a name and an intro');
   const r = set.ranks;
   if (!Array.isArray(r) || r.length === 0 || r.at(-1)[0] !== 0 || r.some((x, i) => i > 0 && x[0] >= r[i - 1][0])) {
     errors.push('ranks must have falling thresholds ending at 0');

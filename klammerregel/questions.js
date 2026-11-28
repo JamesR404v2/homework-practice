@@ -1,5 +1,6 @@
-// Rechenbaum question set: Klammerregel, Punkt vor Strich und Rechengesetze (Klasse 5, "Rechenvorteile und
-// Rechengesetze", plus multiplication). Write · as *. Every intermediate result must stay a natural number (checked by tests).
+// Rechenbaum question set (Klasse 5, "Rechenvorteile und Rechengesetze"). Part 1: Klammerregel and Punkt vor Strich;
+// part 2: Ausmultiplizieren and Ausklammern. Write · as * and : as :. Every intermediate result must stay a natural
+// number (checked by tests).
 // Answers are computed from the expressions, so nothing here can drift out of sync.
 
 export const set = {
@@ -37,22 +38,43 @@ export const set = {
     '100 - (6 + 4) * 7',
     '2 * (15 - 6) + 12',
   ],
+  // Part 2: Verteilungsgesetz (book exercises 7–10), with other numbers than the book.
   brackets: [
-    { kind: 'target', expr: '64 - 28 + 12', target: 24 },
-    { kind: 'target', expr: '2 + 3 * 4', target: 20 },
-    { kind: 'target', expr: '7 * 8 - 3', target: 35 },
-    { kind: 'target', expr: '100 - 40 + 35 - 15', target: 40 },
-    { kind: 'target', expr: '90 - 45 - 15 + 10', target: 20 },
-    { kind: 'round', expr: '23 + 12 + 18' },
-    { kind: 'round', expr: '37 + 13 + 29' },
-    { kind: 'round', expr: '15 + 17 + 23 + 15' },
-    { kind: 'remove', expr: '74 + (12 + 88) - (30 + 5)' },
-    { kind: 'remove', expr: '(54 - 18) + 26 - (14 - 4)' },
-    { kind: 'remove', expr: '60 - (4 * 5) - (10 - 4)' },
-    { kind: 'remove', expr: '(4 * 5) + 3 * (6 + 2)' },
-    { kind: 'compare', left: '37 - 19 + 11', right: '37 - (19 + 11)' },
-    { kind: 'compare', left: '48 + 35 - 16', right: '48 + (35 - 16)' },
-    { kind: 'compare', left: '6 + 4 * 5', right: '(6 + 4) * 5' },
+    // Ausmultiplizieren (7)
+    { kind: 'expand', expr: '(30 + 7) * 6' },
+    { kind: 'expand', expr: '(6 + 90) * 3' },
+    { kind: 'expand', expr: '(70 - 3) * 5' },
+    { kind: 'expand', expr: '(40 - 2) * 9' },
+    // Ausklammern, die Zahl kommt hinter die Klammer (8)
+    { kind: 'factor', expr: '23 * 6 + 17 * 6' },
+    { kind: 'factor', expr: '36 * 5 + 64 * 5' },
+    { kind: 'factor', expr: '58 * 3 - 28 * 3' },
+    { kind: 'factor', expr: '81 * 4 - 11 * 4' },
+    // Ausklammern, die Zahl kommt vor die Klammer (9)
+    { kind: 'factor', expr: '4 * 17 + 4 * 13' },
+    { kind: 'factor', expr: '8 * 45 + 8 * 55' },
+    { kind: 'factor', expr: '6 * 73 - 6 * 33' },
+    { kind: 'factor', expr: '3 * 29 + 3 * 21' },
+    // Ausklammern beim Teilen, die Zahl kommt hinter die Klammer (10)
+    { kind: 'factor', expr: '57 : 3 + 33 : 3' },
+    { kind: 'factor', expr: '125 : 5 + 75 : 5' },
+    { kind: 'factor', expr: '96 : 4 - 56 : 4' },
   ],
+  parts: {
+    order: {
+      name: 'Rechenbaum',
+      intro: 'Tippe die Rechenzeichen in der Reihenfolge an, in der du rechnest. Dann trägst du das Ergebnis ein.',
+    },
+    brackets: {
+      name: 'Rechenvorteile',
+      intro: 'Multipliziere aus und klammere aus, damit du geschickt rechnen kannst.',
+      rules: [
+        ['Ausmultiplizieren', '(30 + 4) · 6 = 30 · 6 + 4 · 6'],
+        ['Ausklammern', '14 · 7 + 16 · 7 = (14 + 16) · 7'],
+        ['Ausklammern', '5 · 13 + 5 · 7 = 5 · (13 + 7)'],
+        ['Auch beim Teilen', '84 : 7 + 56 : 7 = (84 + 56) : 7'],
+      ],
+    },
+  },
   ranks: [[0.9, 'Klammer-Profi'], [0.7, 'Rechenbaum-Meister'], [0.45, 'Klammer-Entdecker'], [0, 'Klammer-Lehrling']],
 };

@@ -1,12 +1,13 @@
-// Expressions with natural numbers, +, −, · and brackets: tokens, a parse tree, and the order of operations
+// Expressions with natural numbers, +, −, ·, : and brackets: tokens, a parse tree, and the order of operations
 // (brackets first, innermost first; then Punkt vor Strich; operations of the same kind left to right).
 // Pure functions, no DOM.
 //
-// Token: { t: 'num', v } | { t: 'op', v: '+' | '-' | '*' } | { t: '(' } | { t: ')' }
+// Token: { t: 'num', v } | { t: 'op', v: '+' | '-' | '*' | '/' } | { t: '(' } | { t: ')' }
 // Node:  { kind: 'num', value, at } | { kind: 'op', op, left, right, at, bracketed?, open?, close? }
 //        `at` is the token index of the number or operator; open/close are the bracket token indices.
 
-const OPS = { '+': '+', '-': '-', '−': '-', '*': '*', '·': '*', '×': '*' };
+const OPS = { '+': '+', '-': '-', '−': '-', '*': '*', '·': '*', '×': '*', ':': '/', '/': '/' };
+const isPoint = (op) => op === '*' || op === '/';
 
 export function tokenize(src) {
   const tokens = [];
@@ -32,7 +33,7 @@ export function tokenize(src) {
 export function parse(tokens, { precedence = true } = {}) {
   let i = 0;
   const operand = () => (precedence ? term() : factor());
-  function expr() { // + and − (and · without precedence)
+  function expr() { // + and − (and · : without precedence)
     let left = operand();
     while (tokens[i]?.t === 'op') {
       const at = i++;
@@ -40,11 +41,11 @@ export function parse(tokens, { precedence = true } = {}) {
     }
     return left;
   }
-  function term() { // ·
+  function term() { // · and :
     let left = factor();
-    while (tokens[i]?.t === 'op' && tokens[i].v === '*') {
+    while (tokens[i]?.t === 'op' && isPoint(tokens[i].v)) {
       const at = i++;
-      left = { kind: 'op', op: '*', left, right: factor(), at };
+      left = { kind: 'op', op: tokens[at].v, left, right: factor(), at };
     }
     return left;
   }
@@ -65,7 +66,7 @@ export function parse(tokens, { precedence = true } = {}) {
   return root;
 }
 
-const calc = (op, l, r) => (op === '+' ? l + r : op === '-' ? l - r : l * r);
+export const calc = (op, l, r) => (op === '+' ? l + r : op === '-' ? l - r : op === '*' ? l * r : l / r);
 
 export function evaluate(node) {
   if (node.kind === 'num') return node.value;
@@ -84,18 +85,19 @@ function opsWithDepth(node, depth = 0, group = -1, out = []) {
   return out;
 }
 
+// Every intermediate result is a natural number: never negative, every division comes out even.
 export function isNatural(root) {
-  return opsWithDepth(root).every(({ node }) => evaluate(node) >= 0);
+  return opsWithDepth(root).every(({ node }) => Number.isInteger(evaluate(node)) && evaluate(node) >= 0);
 }
 
 // Why operator `me` may or may not be computed now, given the operators already `done`:
-// no unfinished operator deeper inside brackets; no unfinished · in the same bracket before a + or −;
+// no unfinished operator deeper inside brackets; no unfinished · or : in the same bracket before a + or −;
 // both operands ready (otherwise an operation of the same kind further left comes first).
 function reasonFor(all, done, me) {
   if (done.includes(me.node.at)) return 'done';
   const open = all.filter((o) => !done.includes(o.node.at));
   if (open.some((o) => o.depth > me.depth)) return me.depth > 0 ? 'inner-bracket-first' : 'bracket-first';
-  if (me.node.op !== '*' && open.some((o) => o.node.op === '*' && o.group === me.group)) return 'dot-before-dash';
+  if (!isPoint(me.node.op) && open.some((o) => isPoint(o.node.op) && o.group === me.group)) return 'dot-before-dash';
   const complete = (n) => n.kind === 'num' || done.includes(n.at);
   return complete(me.node.left) && complete(me.node.right) ? 'ready' : 'left-to-right';
 }
@@ -170,6 +172,6 @@ export function withoutPair(tokens, k) {
 }
 
 export function format(tokens) {
-  const sign = { '+': ' + ', '-': ' − ', '*': ' · ' };
+  const sign = { '+': ' + ', '-': ' − ', '*': ' · ', '/': ' : ' };
   return tokens.map((t) => (t.t === 'num' ? String(t.v) : t.t === 'op' ? sign[t.v] : t.t)).join('');
 }

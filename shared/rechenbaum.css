@@ -87,6 +87,27 @@ button.next { width: 100%; margin-top: 4px; font-size: 1.1rem; padding: 14px; }
 .group.flash rect { fill: var(--trap-bg); stroke: var(--trap); }
 .passive .tok, .passive text { pointer-events: none; }
 
+/* Verteilungsgesetz chains */
+.chain { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0 16px; }
+.chain-line { margin: 8px 0; white-space: nowrap; }
+.chain .box {
+  display: inline-block; min-width: 2.4em; padding: 0 .2em; border: 2px solid var(--ink); border-radius: 7px;
+  text-align: center; line-height: 1.35;
+}
+.chain .box.ask { border-color: var(--accent); color: var(--accent); }
+.mark { color: var(--accent); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
+.ntap {
+  font: inherit; margin: 0 1px; padding: 2px 8px; border: 2px solid var(--ink); border-radius: 8px;
+  background: var(--surface); color: var(--ink);
+}
+.ntap.flash { border-color: var(--trap); background: var(--trap-bg); color: var(--trap); animation: shake .4s ease-in-out; }
+.opts { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; }
+.opts button { padding: 12px; font-size: 1.25rem; background: var(--op); color: var(--op-ink); }
+.opts button.flash { background: var(--trap); animation: shake .4s ease-in-out; }
+.fill-label { margin: 0 0 8px; font-weight: 600; font-size: 1.1rem; }
+.card.center .rule { text-align: left; }
+.rule ul { margin: 6px 0 0; padding-left: 1.2em; }
+
 /* Compare */
 .cmp-label { margin: 0 0 2px; color: var(--muted); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
 .cmp-side .rb-svg { margin-bottom: 10px; }

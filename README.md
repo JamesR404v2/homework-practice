@@ -5,7 +5,7 @@ Small browser practice games for school topics. Static site, no build step, host
 - `summand-minuend-subtrahend/` card-chain game for the German terms Summand, Minuend, Subtrahend (Klasse 5)
 - `klammerregel/` Rechenbaum game for the Klammerregel and adding/removing brackets (Klasse 5)
 - `shared/engine.js` pure card-chain rules; `shared/card-chain-ui.js` DOM adapter; `shared/validate-deck.js` deck checker
-- `shared/expression.js` + `shared/rechenbaum-game.js` pure Rechenbaum rules; `shared/rechenbaum-layout.js` pure SVG geometry;
+- `shared/expression.js` + `shared/rechenbaum-game.js` + `shared/distributive.js` pure Rechenbaum rules; `shared/rechenbaum-layout.js` pure SVG geometry;
   `shared/rechenbaum-ui.js` DOM adapter; `shared/validate-rechenbaum.js` question-set checker
 
 ## Card-chain format
@@ -17,9 +17,10 @@ The `finale` card asks one cleanup question per trap; clearing them all empties 
 ## Rechenbaum format
 
 Part 1: tap the operators in the order of operations (brackets first, innermost first; then Punkt vor Strich;
-operations of the same kind left to right);
-each tap grows the Rechenbaum, then type the result. Part 2: `target` (set a bracket to reach a value), `round`
-(bracket two neighbours that make a full ten), `remove` (tap the one bracket that may go), `compare` (<, =, >).
+operations of the same kind left to right); each tap grows the Rechenbaum, then type the result.
+Part 2 kinds: `expand` (Ausmultiplizieren) and `factor` (Ausklammern, common number behind, in front, or a
+common divisor), worked through step by step (`shared/distributive.js`); the older kinds `target`, `round`,
+`remove` and `compare` still work for other topics. Screen texts come from the set's `parts`.
 Answers are computed from the expressions; the checker enforces natural-number intermediate results.
 Questions are reshuffled on every page load unless a run is in progress (that one resumes).
 

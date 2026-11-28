@@ -1,19 +1,20 @@
 // DOM adapter for the Rechenbaum game. Renders a question set into `root`; progress lives in localStorage.
 // A run in progress survives a reload; any other page load starts a freshly shuffled run.
 import {
-  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, next, toPart2, summary, MAX_STARS,
+  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, stepAnswer, next, toPart2, summary, MAX_STARS,
 } from './rechenbaum-game.js';
+import { plan } from './distributive.js';
 import { tokenize, parse, evaluate, withBracket, withoutPair, bracketPairs, format } from './expression.js';
 import { rowLayout, treeLayout, ROW_H, BOX } from './rechenbaum-layout.js';
 
 const BLOCKED = {
   'bracket-first': 'Klammern zuerst: Rechne zuerst, was in der Klammer steht.',
   'inner-bracket-first': 'Klammer in der Klammer: Rechne zuerst die innere Klammer.',
-  'dot-before-dash': 'Punkt vor Strich: Rechne zuerst die Malaufgabe.',
+  'dot-before-dash': 'Punkt vor Strich: Mal und Geteilt kommen vor Plus und Minus.',
 };
 // 'left-to-right' only fires between operations of the same kind, so the message names that kind.
 const blockedText = (reason, op) => (reason !== 'left-to-right' ? BLOCKED[reason]
-  : op === '*' ? 'Mehrere Malaufgaben rechnest du von links nach rechts.'
+  : op === '*' || op === '/' ? 'Mal und Geteilt rechnest du von links nach rechts.'
     : 'Plus und Minus rechnest du von links nach rechts.');
 const WRONG = {
   'ignored-brackets': 'Da hast du die Klammer nicht beachtet. Rechne nach deinem Rechenbaum.',
@@ -29,7 +30,13 @@ const CHOICES = [
   { sym: '=', name: 'gleich', meaning: 'Mit und ohne Klammer kommt gleich viel heraus.' },
   { sym: '>', name: 'größer als', meaning: 'Ohne Klammer kommt mehr heraus.' },
 ];
-const PART_NAME = { order: 'Teil 1 · Rechenbaum', brackets: 'Teil 2 · Klammer-Werkstatt' };
+// Verteilungsgesetz questions (expand / factor): what to do at each kind of step.
+const STEP_PROMPT = {
+  expand: 'Rechne vorteilhaft: Multipliziere aus. Welche Rechnung ist richtig?',
+  behind: 'Rechne vorteilhaft: Klammere aus. Tippe die Zahl an, die in beiden Malaufgaben steht. Sie kommt hinter die Klammer.',
+  front: 'Rechne vorteilhaft: Klammere aus. Tippe die Zahl an, die in beiden Malaufgaben steht. Sie kommt vor die Klammer.',
+  divide: 'Rechne vorteilhaft: Klammere aus. Tippe die Zahl an, durch die beide Male geteilt wird. Sie kommt hinter die Klammer.',
+};
 
 // Storage --------------------------------------------------------------------------------------------------
 
@@ -98,8 +105,8 @@ const coin = (attrs = {}) => h('span', { class: 'coin', 'aria-hidden': 'true', .
 const livesText = (n) => h('span', { class: 'lives', 'aria-label': `${n} von ${MAX_STARS} Leben` },
   ...Array.from({ length: MAX_STARS }, (_, k) => h('span', { class: k < n ? 'on' : 'off' }, HEART)));
 
-const opName = (op) => ({ '+': 'plus', '-': 'minus', '*': 'mal' })[op];
-const sign = (op) => ({ '+': '+', '-': '−', '*': '·' })[op];
+const opName = (op) => ({ '+': 'plus', '-': 'minus', '*': 'mal', '/': 'geteilt durch' })[op];
+const sign = (op) => ({ '+': '+', '-': '−', '*': '·', '/': ':' })[op];
 // The multiplication dot is drawn as a circle: fonts render '·' anywhere from a speck to a square.
 const signNode = (x, y, op, cls = '', r = 4) => (op === '*' ? s('circle', { cx: x, cy: y, r, class: `${cls} mul-dot` })
   : label(x, y, sign(op), cls));
@@ -291,6 +298,35 @@ export function mount(root, set) {
     render('next');
   };
 
+  // Verteilungsgesetz questions: one step at a time (choose the expansion / tap the common number / fill a box).
+  const onStep = (input) => {
+    const c = current(set, state);
+    const p = plan(c.item);
+    const st = p.steps[c.q.step];
+    const out = apply(stepAnswer(set, state, input));
+    if (!out) return;
+    if (out.type === 'wrong') {
+      ui.flash = st.type === 'tap' ? `tap${input}` : st.type === 'choose' ? `opt${input}` : 'answer';
+      if (st.type === 'choose') say(`Die ${p.c} muss mit beiden Zahlen in der Klammer malgenommen werden.`, 'bad');
+      if (st.type === 'tap') {
+        say(p.variant === 'divide' ? `Die ${out.value} steht nur einmal da. Durch welche Zahl wird beide Male geteilt?`
+          : `Die ${out.value} steht nur in einer Malaufgabe. Welche Zahl steht in beiden?`, 'bad');
+      }
+      if (st.type === 'fill') say(`Das stimmt noch nicht. Rechne ${st.hint} nochmal.`, 'bad');
+      render(st.type === 'fill' ? 'input' : null);
+      return;
+    }
+    if (out.type === 'solved') {
+      say(`Richtig! ${format(tokenize(c.item.expr))} = ${out.value}`, 'good', out.stars);
+      render('next');
+      return;
+    }
+    if (st.type === 'choose') say(`Genau: Die ${p.c} wird mit beiden Zahlen in der Klammer malgenommen.`, 'good');
+    else if (st.type === 'tap') say(`Genau, die ${p.c} steht in beiden. Sie kommt ${p.variant === 'front' ? 'vor' : 'hinter'} die Klammer.`, 'good');
+    else say('', '');
+    render(p.steps[out.step].type === 'fill' ? 'input' : null);
+  };
+
   const onCompare = (sym) => {
     const out = apply(compare(set, state, sym));
     if (!out) return;
@@ -309,7 +345,7 @@ export function mount(root, set) {
     const earned = state.stars.reduce((a, b) => a + b, 0);
     return h('header', { class: 'hud' },
       h('div', { class: 'hud-line' },
-        h('span', { class: 'hud-part' }, PART_NAME[state.part] ?? ''),
+        h('span', { class: 'hud-part' }, `Teil ${state.part === 'order' ? 1 : 2} · ${set.parts[state.part].name}`),
         h('span', { class: `hud-coins${ui.coinBump ? ' bump' : ''}`, 'aria-label': `${earned} Münzen` }, coin(), ` ${earned}`)),
       h('div', { class: 'bar', 'aria-hidden': 'true' }, h('div', { class: 'bar-fill', style: `width:${(100 * state.stars.length) / total}%` })),
       h('div', { class: 'hud-line small' },
@@ -414,15 +450,49 @@ export function mount(root, set) {
       solved ? nextButton() : null);
   }
 
+  function chainCard(c) {
+    const p = plan(c.item);
+    const solved = c.stage === 'solved';
+    const k = solved ? p.steps.length : c.q.step;
+    const cur = solved ? null : p.steps[k];
+    const tokens = tokenize(c.item.expr);
+    const marked = k > 0 && p.steps[0].type === 'tap' ? p.steps[0].targets : [];
+    const task = () => h('span', { class: 'task' }, ...tokens.map((t, i) => {
+      if (t.t === 'op') return h('span', {}, ` ${sign(t.v)} `);
+      if (t.t !== 'num') return h('span', {}, t.t);
+      if (cur?.type === 'tap') {
+        return h('button', { class: `ntap${ui.flash === `tap${i}` ? ' flash' : ''}`, 'aria-label': `Zahl ${t.v}`, onclick: () => onStep(i) }, String(t.v));
+      }
+      return h('span', { class: marked.includes(i) ? 'mark' : '' }, String(t.v));
+    }));
+    const seg = (g) => (g.t === 'task' ? task()
+      : g.t === 'text' ? h('span', {}, g.v)
+        : g.t === 'mark' ? h('span', { class: 'mark' }, g.v)
+          : h('span', { class: `box${g.step === k ? ' ask' : ''}` }, g.step < k ? String(p.steps[g.step].value) : g.step === k ? '?' : '\u00a0'));
+    const chain = h('div', { class: 'chain' }, ...p.lines.filter((l) => l.after <= k).map((l) => h('div', { class: 'chain-line' }, ...l.segs.map(seg))));
+    const prompt = solved ? 'Gelöst!' : cur.type === 'fill' ? 'Rechne jetzt Schritt für Schritt aus.' : STEP_PROMPT[p.variant];
+    let foot = null;
+    if (solved) foot = nextButton();
+    else if (cur.type === 'choose') {
+      foot = h('div', { class: 'opts' }, ...cur.options.map((o, i) => h('button', { class: ui.flash === `opt${i}` ? 'flash' : '', onclick: () => onStep(i) }, o)));
+    } else if (cur.type === 'fill') {
+      const input = h('input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off', 'aria-label': `${cur.hint} =`, enterkeyhint: 'go', class: ui.flash === 'answer' ? 'flash' : '' });
+      foot = h('div', {}, h('p', { class: 'fill-label' }, `${cur.hint} = ?`),
+        h('form', { onsubmit: (e) => { e.preventDefault(); if (input.value.trim() !== '') onStep(Number(input.value)); } },
+          input, h('button', { type: 'submit' }, 'Prüfen')));
+    }
+    return h('section', { class: 'card' }, cardHead(c), h('p', { class: 'question' }, prompt), chain, foot);
+  }
+
   function introCard() {
     return h('section', { class: 'card' },
       h('p', { class: 'num' }, 'So geht’s'),
       h('ol', { class: 'steps' },
-        h('li', {}, h('strong', {}, 'Teil 1 · Rechenbaum. '), `${set.order.length} Aufgaben: Tippe die Rechenzeichen in der Reihenfolge an, in der du rechnest. Dann trägst du das Ergebnis ein.`),
-        h('li', {}, h('strong', {}, 'Teil 2 · Klammer-Werkstatt. '), `${set.brackets.length} Aufgaben: Setze Klammern, lass eine weg oder vergleiche.`)),
+        h('li', {}, h('strong', {}, `Teil 1 · ${set.parts.order.name}. `), `${set.order.length} Aufgaben: ${set.parts.order.intro}`),
+        h('li', {}, h('strong', {}, `Teil 2 · ${set.parts.brackets.name}. `), `${set.brackets.length} Aufgaben: ${set.parts.brackets.intro}`)),
       h('div', { class: 'rule' }, h('strong', {}, 'Reihenfolge beim Rechnen'), h('ol', {},
         h('li', {}, 'Klammern zuerst (bei Klammer in Klammer: die innere zuerst).'),
-        h('li', {}, 'Punkt vor Strich: Mal vor Plus und Minus.'),
+        h('li', {}, 'Punkt vor Strich: Mal und Geteilt vor Plus und Minus.'),
         h('li', {}, 'Sonst von links nach rechts.'))),
       h('p', { class: 'help' }, `Jede Aufgabe startet mit ${MAX_STARS} Leben ${HEART.repeat(MAX_STARS)}. Jeder Fehler kostet ein Leben. Für jedes Herz, das übrig bleibt, bekommst du eine Münze.`,
         ...(best ? [' Dein Rekord: ', coin(), ` ${best}`] : [])),
@@ -434,7 +504,9 @@ export function mount(root, set) {
     return h('section', { class: 'card center' },
       h('p', { class: 'num' }, 'Teil 1 geschafft!'),
       h('p', { class: 'score' }, coin(), ` ${sum.part1} von ${state.order1.length * MAX_STARS}`),
-      h('p', {}, 'Jetzt kommt Teil 2, die Klammer-Werkstatt: Du setzt selbst Klammern, lässt eine weg oder vergleichst.'),
+      h('p', {}, `Jetzt kommt Teil 2, ${set.parts.brackets.name}: ${set.parts.brackets.intro}`),
+      set.parts.brackets.rules ? h('div', { class: 'rule' }, h('strong', {}, 'So geht’s'),
+        h('ul', {}, ...set.parts.brackets.rules.map(([name, example]) => h('li', {}, h('strong', {}, `${name}: `), example)))) : null,
       h('button', { class: 'next', onclick: goPart2 }, 'Weiter zu Teil 2'));
   }
 
@@ -462,6 +534,7 @@ export function mount(root, set) {
     if (c.kind === 'order') return orderCard(c);
     if (c.kind === 'target' || c.kind === 'round') return bracketSetCard(c);
     if (c.kind === 'remove') return removeCard(c);
+    if (c.kind === 'expand' || c.kind === 'factor') return chainCard(c);
     return compareCard(c);
   }
 

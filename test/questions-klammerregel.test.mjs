@@ -4,8 +4,9 @@ import { set } from '../klammerregel/questions.js';
 import { validateSet } from '../shared/validate-rechenbaum.js';
 import { tokenize, parse, evaluate, readyOps } from '../shared/expression.js';
 import {
-  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, next, toPart2, summary,
+  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, stepAnswer, next, toPart2, summary,
 } from '../shared/rechenbaum-game.js';
+import { shape, plan } from '../shared/distributive.js';
 
 test('question set is valid', () => {
   assert.deepEqual(validateSet(set), []);
@@ -14,6 +15,13 @@ test('question set is valid', () => {
 test('25 order questions and 15 bracket questions', () => {
   assert.equal(set.order.length, 25);
   assert.equal(set.brackets.length, 15);
+});
+
+test('part 2 covers the four book exercises: Ausmultiplizieren and Ausklammern behind, in front and with division', () => {
+  const variants = set.brackets.map((b) => shape(b.expr)?.variant);
+  for (const v of ['expand', 'behind', 'front', 'divide']) {
+    assert.ok(variants.filter((x) => x === v).length >= 3, v);
+  }
 });
 
 test('some questions in both parts practise Punkt vor Strich', () => {
@@ -29,6 +37,12 @@ function solve(state) {
     const root = parse(tokenize(c.expr));
     while (current(set, state).stage === 'tap') state = tapOp(set, state, readyOps(root, state.q.done)[0]).state;
     return answer(set, state, evaluate(root)).state;
+  }
+  if (c.kind === 'expand' || c.kind === 'factor') {
+    for (const st of plan(c.item).steps) {
+      state = stepAnswer(set, state, st.type === 'choose' ? st.correct : st.type === 'tap' ? st.targets[0] : st.value).state;
+    }
+    return state;
   }
   const n = tokenize(c.item.expr ?? c.item.left).filter((t) => t.t === 'num').length;
   if (c.kind === 'compare') {
