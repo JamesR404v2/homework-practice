@@ -88,8 +88,17 @@ button.next { width: 100%; margin-top: 4px; font-size: 1.1rem; padding: 14px; }
 .passive .tok, .passive text { pointer-events: none; }
 
 /* Compare */
-.cmp { display: flex; justify-content: center; gap: 14px; margin: 0 0 12px; }
-.cmp button { width: 68px; height: 56px; padding: 0; font-size: 1.7rem; background: var(--op); color: var(--op-ink); }
+.cmp-label { margin: 0 0 2px; color: var(--muted); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
+.cmp-side .rb-svg { margin-bottom: 10px; }
+.cmp { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; }
+.cmp button {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; text-align: left;
+  background: var(--op); color: var(--op-ink);
+}
+.cmp .sym { flex: none; width: 1.2em; font-size: 2.1rem; line-height: 1; text-align: center; }
+.cmp .cap { display: flex; flex-direction: column; line-height: 1.3; }
+.cmp .cap span { font-weight: 400; font-size: .92rem; }
+.help.tip { margin: 0 0 14px; }
 .cmp button.picked { background: var(--accent); color: var(--accent-ink); opacity: 1; }
 
 /* Feedback animations */

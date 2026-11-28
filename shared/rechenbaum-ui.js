@@ -22,6 +22,13 @@ const WRONG = {
   miscalculated: 'Das stimmt noch nicht. Rechne Schritt für Schritt nach.',
 };
 const PLAIN = { opW: 24 }; // part 2 rows: operators are plain signs
+// Compare questions: the top row is without the bracket, the bottom row with it (the validator enforces this),
+// so each sign is explained as what happens when the bracket is dropped.
+const CHOICES = [
+  { sym: '<', name: 'kleiner als', meaning: 'Ohne Klammer kommt weniger heraus.' },
+  { sym: '=', name: 'gleich', meaning: 'Mit und ohne Klammer kommt gleich viel heraus.' },
+  { sym: '>', name: 'größer als', meaning: 'Ohne Klammer kommt mehr heraus.' },
+];
 const PART_NAME = { order: 'Teil 1 · Rechenbaum', brackets: 'Teil 2 · Klammer-Werkstatt' };
 
 // Storage --------------------------------------------------------------------------------------------------
@@ -287,9 +294,10 @@ export function mount(root, set) {
   const onCompare = (sym) => {
     const out = apply(compare(set, state, sym));
     if (!out) return;
-    if (out.type === 'wrong') { ui.flash = `cmp${sym}`; say('Stimmt nicht. Rechne beide Seiten aus und vergleiche.', 'bad'); render(); return; }
-    const why = sym === '=' ? 'Hier darf die Klammer weg.' : 'Hier verändert die Klammer das Ergebnis.';
-    say(`Richtig: ${out.left} ${sym} ${out.right}. ${why}`, 'good', out.stars);
+    if (out.type === 'wrong') { ui.flash = `cmp${sym}`; say('Stimmt nicht. Rechne beide Aufgaben aus und vergleiche die Ergebnisse.', 'bad'); render(); return; }
+    const { name, meaning } = CHOICES.find((ch) => ch.sym === sym);
+    const why = sym === '=' ? 'Hier darf die Klammer weg.' : 'Die Klammer verändert das Ergebnis.';
+    say(`Richtig: ${out.left} ${sym} ${out.right}, also ${out.left} ist ${name} ${out.right}. ${meaning} ${why}`, 'good', out.stars);
     render('next');
   };
 
@@ -393,14 +401,17 @@ export function mount(root, set) {
     const rows = [item.left, item.right].map((src) => rowLayout(tokenize(src), [], PLAIN));
     const width = Math.max(...rows.map((r) => r.width)); // same scale for both sides
     const side = (row) => svgFrame(width, row.height, s('g', { transform: `translate(${(width - row.width) / 2} 0)` }, ...drawRow(row)));
-    const buttons = h('div', { class: 'cmp' }, ...['<', '=', '>'].map((sym) => h('button', {
+    const labelled = (text, row) => h('div', { class: 'cmp-side' }, h('p', { class: 'cmp-label' }, text), side(row));
+    const buttons = h('div', { class: 'cmp' }, ...CHOICES.map(({ sym, name, meaning }) => h('button', {
       class: `${ui.flash === `cmp${sym}` ? 'flash' : ''}${solved && c.q.picked === sym ? ' picked' : ''}`,
-      disabled: solved ? 'disabled' : null, 'aria-label': { '<': 'kleiner als', '=': 'gleich', '>': 'größer als' }[sym],
+      disabled: solved ? 'disabled' : null, 'aria-label': `${name}: ${meaning}`,
       onclick: () => onCompare(sym),
-    }, sym)));
+    }, h('span', { class: 'sym' }, sym), h('span', { class: 'cap' }, h('strong', {}, name), h('span', {}, meaning)))));
     return h('section', { class: 'card' }, cardHead(c),
-      h('p', { class: 'question' }, 'Vergleiche: Was passiert, wenn die Klammer wegfällt? Wähle <, = oder >.'),
-      side(rows[0]), buttons, side(rows[1]), solved ? nextButton() : null);
+      h('p', { class: 'question' }, 'Was passiert, wenn die Klammer wegfällt? Rechne beide Aufgaben aus und vergleiche.'),
+      labelled('Ohne Klammer', rows[0]), labelled('Mit Klammer', rows[1]), buttons,
+      h('p', { class: 'help tip' }, 'So liest du die Zeichen: 3 < 5 heißt „3 ist kleiner als 5“. Die Spitze zeigt immer zur kleineren Zahl, die offene Seite zur größeren.'),
+      solved ? nextButton() : null);
   }
 
   function introCard() {

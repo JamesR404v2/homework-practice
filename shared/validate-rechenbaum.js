@@ -56,6 +56,7 @@ const CHECKS = {
     if (!isNatural(l.root) || !isNatural(r.root)) return ['negative intermediate result'];
     if (format(l.tokens) === format(r.tokens)) return ['left and right are identical'];
     if (format(stripBrackets(l.tokens)) !== format(stripBrackets(r.tokens))) return ['both sides need the same numbers and signs'];
+    if (hasBrackets(l.tokens) || !hasBrackets(r.tokens)) return ['needs the left side without brackets and the right side with them'];
     return [];
   },
 };

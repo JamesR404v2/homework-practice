@@ -54,6 +54,10 @@ test('compare: both sides have the same numbers and signs', () => {
   one((s) => { s.brackets[3].right = '37 - 19 + 11'; }, /identical/);
 });
 
+test('compare: the left side is without brackets and the right side has them (the screen labels them so)', () => {
+  one((s) => { s.brackets[3] = { kind: 'compare', left: '37 - (19 + 11)', right: '37 - 19 + 11' }; }, /left side without brackets/);
+});
+
 test('unknown kinds and missing ranks are reported', () => {
   one((s) => { s.brackets[0].kind = 'guess'; }, /unknown kind/);
   one((s) => { s.ranks = [[0.5, 'A']]; }, /ranks/);
