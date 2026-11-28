@@ -10,7 +10,7 @@ import {
 
 export const MAX_STARS = 3;
 
-const freshQ = () => ({ done: [], mistakes: 0, wrong: 0, hint: false, solved: false });
+const freshQ = () => ({ done: [], mistakes: 0, solved: false });
 
 function shuffled(n, rng) {
   const a = Array.from({ length: n }, (_, i) => i);
@@ -80,14 +80,7 @@ export function answer(set, state, n) {
   if (n === value) return solved(state, { value });
   const reason = n === evaluate(parse(stripBrackets(tokens))) ? 'ignored-brackets'
     : orderValues(tokens).has(n) ? 'wrong-order' : 'miscalculated';
-  return mistake(state, { type: 'wrong', reason }, { wrong: state.q.wrong + 1 });
-}
-
-// After two wrong results the tree may show its intermediate results. Free: the mistakes already cost stars.
-export function showHint(set, state) {
-  const c = current(set, state);
-  if (c.kind !== 'order' || c.stage !== 'answer' || state.q.wrong < 2 || state.q.hint) return ignored(state);
-  return { state: withQ(state, { hint: true }), outcome: { type: 'hint' } };
+  return mistake(state, { type: 'wrong', reason });
 }
 
 // Part 2 ---------------------------------------------------------------------------------------------------

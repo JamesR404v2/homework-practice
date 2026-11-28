@@ -1,7 +1,7 @@
 // DOM adapter for the Rechenbaum game. Renders a question set into `root`; progress lives in localStorage.
 // A run in progress survives a reload; any other page load starts a freshly shuffled run.
 import {
-  newRun, start, current, tapOp, answer, showHint, placeBracket, removePair, compare, next, toPart2, summary, MAX_STARS,
+  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, next, toPart2, summary, MAX_STARS,
 } from './rechenbaum-game.js';
 import { tokenize, parse, evaluate, withBracket, withoutPair, bracketPairs, format } from './expression.js';
 import { rowLayout, treeLayout, ROW_H, BOX } from './rechenbaum-layout.js';
@@ -200,12 +200,6 @@ export function mount(root, set) {
     render('next');
   };
 
-  const onHint = () => {
-    if (!apply(showHint(set, state))) return;
-    say('Die Zwischenergebnisse stehen jetzt im Rechenbaum. Rechne den letzten Schritt.', '');
-    render('input');
-  };
-
   const onNum = (n) => {
     const sel = ui.sel;
     if (!sel || sel.to !== undefined) ui.sel = { from: n };
@@ -300,7 +294,8 @@ export function mount(root, set) {
     const layout = treeLayout(tree, row, c.q.done);
     const all = nodeValues(tree);
     const lastAt = c.q.done.at(-1);
-    const shown = new Map([...all].filter(([at]) => c.stage === 'solved' || (c.q.hint && !(layout.nodes.find((n) => n.at === at)?.last))));
+    // Every in-between box shows its result straight away; only the final box (the root) is for Felix to fill.
+    const shown = new Map([...all].filter(([at]) => c.stage === 'solved' || at !== tree.at));
     const steps = new Map(c.q.done.map((at, k) => [at, k + 1]));
     const svg = svgFrame(row.width, layout.height,
       ...drawTree(layout, shown, c.stage === 'answer', ui.pop === lastAt ? lastAt : null),
@@ -314,8 +309,7 @@ export function mount(root, set) {
       const input = h('input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off', 'aria-label': 'Ergebnis', enterkeyhint: 'go', class: ui.flash === 'answer' ? 'flash' : '' });
       const form = h('form', { onsubmit: (e) => { e.preventDefault(); if (input.value.trim() !== '') onAnswer(Number(input.value), c.expr); } },
         input, h('button', { type: 'submit' }, 'Prüfen'));
-      const hint = c.q.wrong >= 2 && !c.q.hint ? h('button', { class: 'link', type: 'button', onclick: onHint }, 'Tipp: Zwischenergebnisse zeigen') : null;
-      foot = h('div', {}, form, hint);
+      foot = form;
     } else if (c.stage === 'solved') foot = nextButton();
     return h('section', { class: 'card' }, cardHead(c), h('p', { class: 'question' }, prompt), svg, foot);
   }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  newRun, start, current, tapOp, answer, showHint, placeBracket, removePair, compare, next, toPart2, summary,
+  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, next, toPart2, summary,
 } from '../shared/rechenbaum-game.js';
 import { tokenize } from '../shared/expression.js';
 
@@ -101,16 +101,6 @@ test('stars never go below zero', () => {
   let s = tapped(1);
   for (let k = 0; k < 5; k++) s = answer(set, s, 1).state;
   assert.equal(answer(set, s, 10).outcome.stars, 0);
-});
-
-test('the hint is offered only after two wrong results and is free', () => {
-  let s = tapped(1);
-  assert.equal(showHint(set, s).outcome.type, 'ignored');
-  s = answer(set, answer(set, s, 1).state, 2).state;
-  const r = showHint(set, s);
-  assert.equal(r.outcome.type, 'hint');
-  assert.equal(r.state.q.hint, true);
-  assert.equal(r.state.q.mistakes, 2);
 });
 
 test('next only works on a solved question; after part 1 comes the break, then part 2', () => {
