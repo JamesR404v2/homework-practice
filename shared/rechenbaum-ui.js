@@ -84,8 +84,11 @@ function svgFrame(width, height, ...kids) {
   }, ...kids);
 }
 
-const starsText = (n) => h('span', { class: 'qstars', 'aria-label': `${n} von ${MAX_STARS} Sternen` },
-  ...Array.from({ length: MAX_STARS }, (_, k) => h('span', { class: k < n ? 'on' : 'off' }, '★')));
+// Each question starts with MAX_STARS lives, shown as hearts; the hearts left over are collected as the score.
+// U+FE0E asks for the text heart, so iOS does not swap in a fixed-colour emoji.
+const HEART = '♥\uFE0E';
+const livesText = (n) => h('span', { class: 'lives', 'aria-label': `${n} von ${MAX_STARS} Leben` },
+  ...Array.from({ length: MAX_STARS }, (_, k) => h('span', { class: k < n ? 'on' : 'off' }, HEART)));
 
 const opName = (op) => ({ '+': 'plus', '-': 'minus', '*': 'mal' })[op];
 const sign = (op) => ({ '+': '+', '-': '−', '*': '·' })[op];
@@ -298,7 +301,7 @@ export function mount(root, set) {
     return h('header', { class: 'hud' },
       h('div', { class: 'hud-line' },
         h('span', { class: 'hud-part' }, PART_NAME[state.part] ?? ''),
-        h('span', { class: 'hud-stars', 'aria-label': `${earned} Sterne` }, `★ ${earned}`)),
+        h('span', { class: 'hud-hearts', 'aria-label': `${earned} Herzen gesammelt` }, `${HEART} ${earned}`)),
       h('div', { class: 'bar', 'aria-hidden': 'true' }, h('div', { class: 'bar-fill', style: `width:${(100 * state.stars.length) / total}%` })),
       h('div', { class: 'hud-line small' },
         h('span', {}, c.number ? `Aufgabe ${c.number} von ${c.count}` : ''),
@@ -312,7 +315,7 @@ export function mount(root, set) {
   function cardHead(c) {
     const left = Math.max(0, MAX_STARS - c.q.mistakes);
     return h('div', { class: 'card-head' }, h('p', { class: 'num' }, `Aufgabe ${c.number}`),
-      h('span', { class: c.stage === 'solved' ? 'won' : '' }, starsText(left)));
+      h('span', { class: c.stage === 'solved' ? 'won' : '' }, livesText(left)));
   }
 
   function orderCard(c) {
@@ -409,7 +412,7 @@ export function mount(root, set) {
         h('li', {}, 'Klammern zuerst (bei Klammer in Klammer: die innere zuerst).'),
         h('li', {}, 'Punkt vor Strich: Mal vor Plus und Minus.'),
         h('li', {}, 'Sonst von links nach rechts.'))),
-      h('p', { class: 'help' }, `Jede Aufgabe bringt bis zu ${MAX_STARS} Sterne. Jeder Fehler kostet einen Stern.${best ? ` Dein Rekord: ★ ${best}` : ''}`),
+      h('p', { class: 'help' }, `Jede Aufgabe startet mit ${MAX_STARS} Leben. Jeder Fehler kostet ein Leben, die übrigen Herzen sammelst du.${best ? ` Dein Rekord: ${HEART} ${best}` : ''}`),
       h('button', { class: 'next', onclick: begin }, 'Los geht’s'));
   }
 
@@ -417,7 +420,7 @@ export function mount(root, set) {
     const sum = summary(set, state);
     return h('section', { class: 'card center' },
       h('p', { class: 'num' }, 'Teil 1 geschafft!'),
-      h('p', { class: 'score' }, `★ ${sum.part1} von ${state.order1.length * MAX_STARS}`),
+      h('p', { class: 'score' }, `${HEART} ${sum.part1} von ${state.order1.length * MAX_STARS}`),
       h('p', {}, 'Jetzt kommt Teil 2, die Klammer-Werkstatt: Du setzt selbst Klammern, lässt eine weg oder vergleichst.'),
       h('button', { class: 'next', onclick: goPart2 }, 'Weiter zu Teil 2'));
   }
@@ -427,14 +430,14 @@ export function mount(root, set) {
     return h('section', { class: 'card center done' },
       h('div', { class: 'confetti', 'aria-hidden': 'true' }, ...Array.from({ length: 24 }, (_, k) => h('span', {
         style: `left:${(k * 37) % 100}%;animation-delay:${(k % 8) * 0.15}s;animation-duration:${1.6 + (k % 5) * 0.25}s`,
-      }, '★'))),
+      }, HEART))),
       h('p', { class: 'num' }, 'Geschafft!'),
       h('p', { class: 'trophy', 'aria-hidden': 'true' }, '🏆'),
       h('p', { class: 'big' }, sum.rank),
-      h('p', { class: 'score' }, `★ ${sum.stars} von ${sum.max}`),
+      h('p', { class: 'score' }, `${HEART} ${sum.stars} von ${sum.max}`),
       h('p', { class: 'help' }, `Teil 1: ${sum.part1} von ${state.order1.length * MAX_STARS} · Teil 2: ${sum.part2} von ${state.order2.length * MAX_STARS}`),
       h('p', {}, `Längste Serie ohne Fehler: ${sum.bestStreak}`),
-      h('p', { class: ui.newRecord ? 'record' : 'help' }, ui.newRecord ? 'Neuer Rekord!' : `Rekord: ★ ${best}`),
+      h('p', { class: ui.newRecord ? 'record' : 'help' }, ui.newRecord ? 'Neuer Rekord!' : `Rekord: ${HEART} ${best}`),
       h('button', { class: 'next', onclick: restart }, 'Nochmal (neu gemischt)'));
   }
 
@@ -452,7 +455,7 @@ export function mount(root, set) {
   function message() {
     const m = ui.msg;
     return h('p', { class: `msg ${m?.kind ?? ''}`, 'aria-live': 'polite' },
-      m?.text ?? '', m?.stars ? h('span', { class: 'earned' }, ` +${m.stars} ★`) : null);
+      m?.text ?? '', m?.stars ? h('span', { class: 'earned' }, ` +${m.stars} ${HEART}`) : null);
   }
 
   function render(focus) {
