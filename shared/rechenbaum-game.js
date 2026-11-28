@@ -1,4 +1,4 @@
-// Rechenbaum game. Part 1 ('order'): tap the operators of an expression in the order the rules require
+// Rechenbaum game. Part 1 ('order'): tap the operators of an expression in the order of operations
 // (this builds the Rechenbaum), then type the result. Part 2 ('brackets'): set, remove and compare brackets.
 // Pure functions over a JSON-serialisable state; every action returns { state, outcome }. No DOM.
 //
@@ -79,7 +79,8 @@ export function answer(set, state, n) {
   const value = evaluate(parse(tokens));
   if (n === value) return solved(state, { value });
   const reason = n === evaluate(parse(stripBrackets(tokens))) ? 'ignored-brackets'
-    : orderValues(tokens).has(n) ? 'wrong-order' : 'miscalculated';
+    : n === evaluate(parse(tokens, { precedence: false })) ? 'ignored-dot-before-dash'
+      : orderValues(tokens).has(n) ? 'wrong-order' : 'miscalculated';
   return mistake(state, { type: 'wrong', reason });
 }
 

@@ -16,7 +16,8 @@ The `finale` card asks one cleanup question per trap; clearing them all empties 
 
 ## Rechenbaum format
 
-Part 1: tap the operators in the order the rules require (brackets first, innermost first, otherwise left to right);
+Part 1: tap the operators in the order of operations (brackets first, innermost first; then Punkt vor Strich;
+operations of the same kind left to right);
 each tap grows the Rechenbaum, then type the result. Part 2: `target` (set a bracket to reach a value), `round`
 (bracket two neighbours that make a full ten), `remove` (tap the one bracket that may go), `compare` (<, =, >).
 Answers are computed from the expressions; the checker enforces natural-number intermediate results.

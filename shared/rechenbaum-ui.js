@@ -7,12 +7,17 @@ import { tokenize, parse, evaluate, withBracket, withoutPair, bracketPairs, form
 import { rowLayout, treeLayout, ROW_H, BOX } from './rechenbaum-layout.js';
 
 const BLOCKED = {
-  'bracket-first': 'Klammerregel: Rechne zuerst, was in der Klammer steht.',
+  'bracket-first': 'Klammern zuerst: Rechne zuerst, was in der Klammer steht.',
   'inner-bracket-first': 'Klammer in der Klammer: Rechne zuerst die innere Klammer.',
-  'left-to-right': 'Ohne Klammer rechnest du von links nach rechts.',
+  'dot-before-dash': 'Punkt vor Strich: Rechne zuerst die Malaufgabe.',
 };
+// 'left-to-right' only fires between operations of the same kind, so the message names that kind.
+const blockedText = (reason, op) => (reason !== 'left-to-right' ? BLOCKED[reason]
+  : op === '*' ? 'Mehrere Malaufgaben rechnest du von links nach rechts.'
+    : 'Plus und Minus rechnest du von links nach rechts.');
 const WRONG = {
   'ignored-brackets': 'Da hast du die Klammer nicht beachtet. Rechne nach deinem Rechenbaum.',
+  'ignored-dot-before-dash': 'Da hast du Punkt vor Strich nicht beachtet. Rechne nach deinem Rechenbaum.',
   'wrong-order': 'Das kommt heraus, wenn man in einer anderen Reihenfolge rechnet. Halte dich an deinen Rechenbaum.',
   miscalculated: 'Das stimmt noch nicht. Rechne Schritt für Schritt nach.',
 };
@@ -24,16 +29,24 @@ const PART_NAME = { order: 'Teil 1 · Rechenbaum', brackets: 'Teil 2 · Klammer-
 const runKey = (set) => `homework-practice:${set.id}`;
 const bestKey = (set) => `homework-practice:${set.id}:best`;
 
+// A saved run only fits the questions it was shuffled from; any edit to the set starts a fresh run.
+function fingerprint(set) {
+  let hash = 5381;
+  for (const ch of JSON.stringify([set.order, set.brackets])) hash = (hash * 33 + ch.charCodeAt(0)) >>> 0;
+  return hash.toString(36);
+}
+
 function load(set) {
   try {
-    const s = JSON.parse(localStorage.getItem(runKey(set)));
-    const inProgress = s && ['order', 'break', 'brackets'].includes(s.part) && s.q && Array.isArray(s.stars)
-      && s.order1?.length === set.order.length && s.order2?.length === set.brackets.length;
-    if (inProgress) return s;
+    const saved = JSON.parse(localStorage.getItem(runKey(set)));
+    const s = saved?.fp === fingerprint(set) ? saved.state : null;
+    if (s && ['order', 'break', 'brackets'].includes(s.part)) return s;
   } catch { /* storage can be unavailable; fall through to a fresh run */ }
   return newRun(set);
 }
-const save = (set, state) => { try { localStorage.setItem(runKey(set), JSON.stringify(state)); } catch { /* ignore */ } };
+const save = (set, state) => {
+  try { localStorage.setItem(runKey(set), JSON.stringify({ fp: fingerprint(set), state })); } catch { /* ignore */ }
+};
 const loadBest = (set) => { try { return Number(localStorage.getItem(bestKey(set))) || 0; } catch { return 0; } };
 const saveBest = (set, n) => { try { localStorage.setItem(bestKey(set), String(n)); } catch { /* ignore */ } };
 
@@ -74,8 +87,11 @@ function svgFrame(width, height, ...kids) {
 const starsText = (n) => h('span', { class: 'qstars', 'aria-label': `${n} von ${MAX_STARS} Sternen` },
   ...Array.from({ length: MAX_STARS }, (_, k) => h('span', { class: k < n ? 'on' : 'off' }, '★')));
 
-const opName = (op) => (op === '+' ? 'plus' : 'minus');
-const sign = (op) => (op === '+' ? '+' : '−');
+const opName = (op) => ({ '+': 'plus', '-': 'minus', '*': 'mal' })[op];
+const sign = (op) => ({ '+': '+', '-': '−', '*': '·' })[op];
+// The multiplication dot is drawn as a circle: fonts render '·' anywhere from a speck to a square.
+const signNode = (x, y, op, cls = '', r = 4) => (op === '*' ? s('circle', { cx: x, cy: y, r, class: `${cls} mul-dot` })
+  : label(x, y, sign(op), cls));
 
 // Draws one expression row. Options decide what can be tapped and how things look.
 function drawRow(row, o = {}) {
@@ -94,12 +110,12 @@ function drawRow(row, o = {}) {
       }
       out.push(g);
     } else if (it.t === 'op' && !o.onOp && !o.steps) {
-      out.push(label(it.cx, ROW_H / 2, sign(it.v), 'sign')); // part 2: a plain sign, nothing to tap
+      out.push(signNode(it.cx, ROW_H / 2, it.v, 'sign', 3.5)); // part 2: a plain sign, nothing to tap
     } else if (it.t === 'op') {
       const step = o.steps?.get(it.i);
       const g = s('g', { class: `tok op${step ? ' done' : ''}${o.flash === `op${it.i}` ? ' flash' : ''}` },
         s('rect', { class: 'face', x: it.x + 1, y: 5, width: it.w - 2, height: ROW_H - 10, rx: 9 }),
-        label(it.cx, ROW_H / 2, sign(it.v)));
+        signNode(it.cx, ROW_H / 2, it.v));
       if (step) {
         g.append(s('g', { class: 'badge' }, s('circle', { cx: it.x + it.w - 2, cy: 6, r: 9 }), label(it.x + it.w - 2, 6, step)));
       }
@@ -127,7 +143,7 @@ function drawTree(tree, values, finalActive, pop) {
       ...n.from.map((f) => s('path', { class: 'wire', d: `M${f.x} ${f.y}V${n.barY}` })),
       s('path', { class: 'wire', d: `M${Math.min(...xs)} ${n.barY}H${Math.max(...xs)}M${n.cx} ${n.barY}V${n.boxY}` }),
       s('circle', { class: 'dot', cx: n.cx, cy: n.barY, r: 13 }),
-      label(n.cx, n.barY, sign(n.op), 'dot-sign'),
+      signNode(n.cx, n.barY, n.op, 'dot-sign', 3),
       s('rect', { class: `rbox${n.last ? ' final' : ''}${n.last && finalActive ? ' active' : ''}`, x: n.cx - BOX.w / 2, y: n.boxY, width: BOX.w, height: BOX.h, rx: 5 }),
       values.has(n.at) ? label(n.cx, n.boxY + BOX.h / 2, values.get(n.at), 'rbox-val')
         : n.last && finalActive ? label(n.cx, n.boxY + BOX.h / 2, '?', 'rbox-val ask') : null);
@@ -185,7 +201,12 @@ export function mount(root, set) {
   const onOp = (at) => {
     const out = apply(tapOp(set, state, at));
     if (!out) return;
-    if (out.type === 'blocked') { ui.flash = `op${at}`; say(BLOCKED[out.reason], 'bad'); render(); return; }
+    if (out.type === 'blocked') {
+      ui.flash = `op${at}`;
+      say(blockedText(out.reason, tokenize(current(set, state).expr)[at].v), 'bad');
+      render();
+      return;
+    }
     ui.pop = at;
     if (out.complete) say('Reihenfolge stimmt! Jetzt rechne aus: Was kommt unten heraus?', 'good');
     else say('', '');
@@ -233,21 +254,28 @@ export function mount(root, set) {
     render('next');
   };
 
-  const before = (tokens, k) => tokens[bracketPairs(tokens)[k][0] - 1];
+  // What surrounds bracket pair k: the signs just before and after it, and the operation inside it.
+  const around = (tokens, k) => {
+    const [o, c] = bracketPairs(tokens)[k];
+    return { before: tokens[o - 1]?.v, after: tokens[c + 1]?.v, inner: parse(tokens.slice(o + 1, c)).op };
+  };
 
   const onGroup = (item, k) => {
     const out = apply(removePair(set, state, k));
     if (!out) return;
     const tokens = tokenize(item.expr);
+    const a = around(tokens, k);
     if (out.type === 'wrong') {
       ui.flash = `group${k}`;
-      const minus = before(tokens, k)?.v === '-' ? ' Vor der Klammer steht ein Minus!' : '';
-      say(`Ohne diese Klammer käme ${out.value} heraus statt ${out.original}.${minus}`, 'bad');
+      const why = a.before === '*' || a.after === '*' ? ' Ohne Klammer gilt Punkt vor Strich!'
+        : a.before === '-' ? ' Vor der Klammer steht ein Minus!' : '';
+      say(`Ohne diese Klammer käme ${out.value} heraus statt ${out.original}.${why}`, 'bad');
       render();
       return;
     }
-    const why = before(tokens, k)?.v === '+' ? 'Vor der Klammer steht ein Plus, da darf sie weg.'
-      : 'Die Klammer steht ganz vorne. Von links nach rechts rechnest du das sowieso zuerst.';
+    const why = a.inner === '*' ? 'In der Klammer steht eine Malaufgabe: Punkt vor Strich rechnet sie sowieso zuerst.'
+      : a.before === '+' ? 'Vor der Klammer steht ein Plus, da darf sie weg.'
+        : 'Die Klammer steht ganz vorne, die rechnest du sowieso zuerst.';
     say(`Richtig! ${format(withoutPair(tokens, k))} = ${out.value}. ${why}`, 'good', out.stars);
     render('next');
   };
@@ -377,7 +405,10 @@ export function mount(root, set) {
       h('ol', { class: 'steps' },
         h('li', {}, h('strong', {}, 'Teil 1 · Rechenbaum. '), `${set.order.length} Aufgaben: Tippe die Rechenzeichen in der Reihenfolge an, in der du rechnest. Dann trägst du das Ergebnis ein.`),
         h('li', {}, h('strong', {}, 'Teil 2 · Klammer-Werkstatt. '), `${set.brackets.length} Aufgaben: Setze Klammern, lass eine weg oder vergleiche.`)),
-      h('p', { class: 'rule' }, h('strong', {}, 'Klammerregel: '), 'Was in der Klammer steht, rechnest du zuerst. Ohne Klammer rechnest du von links nach rechts.'),
+      h('div', { class: 'rule' }, h('strong', {}, 'Reihenfolge beim Rechnen'), h('ol', {},
+        h('li', {}, 'Klammern zuerst (bei Klammer in Klammer: die innere zuerst).'),
+        h('li', {}, 'Punkt vor Strich: Mal vor Plus und Minus.'),
+        h('li', {}, 'Sonst von links nach rechts.'))),
       h('p', { class: 'help' }, `Jede Aufgabe bringt bis zu ${MAX_STARS} Sterne. Jeder Fehler kostet einen Stern.${best ? ` Dein Rekord: ★ ${best}` : ''}`),
       h('button', { class: 'next', onclick: begin }, 'Los geht’s'));
   }

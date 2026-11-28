@@ -16,6 +16,12 @@ test('25 order questions and 15 bracket questions', () => {
   assert.equal(set.brackets.length, 15);
 });
 
+test('some questions in both parts practise Punkt vor Strich', () => {
+  const hasMul = (src) => tokenize(src).some((t) => t.v === '*');
+  assert.ok(set.order.filter(hasMul).length >= 6);
+  assert.ok(set.brackets.filter((b) => hasMul(b.expr ?? b.left)).length >= 4);
+});
+
 // Plays the current question perfectly using only the public engine.
 function solve(state) {
   const c = current(set, state);

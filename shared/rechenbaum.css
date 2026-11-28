@@ -25,6 +25,7 @@
 .help { color: var(--muted); font-size: .95rem; margin: -8px 0 14px; }
 .card.center .help, .card .rule + .help { margin: 0 0 14px; }
 .rule { background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; }
+.rule ol { margin: 6px 0 0; padding-left: 1.3em; }
 ol.steps { padding-left: 1.3em; margin: 0 0 14px; }
 ol.steps li { margin: 0 0 8px; }
 .actions { display: flex; align-items: center; gap: 16px; }
@@ -57,6 +58,9 @@ button.next { width: 100%; margin-top: 4px; font-size: 1.1rem; padding: 14px; }
 .paren.placed { fill: var(--accent) !important; font-weight: 700 !important; }
 .eq { fill: var(--muted) !important; }
 .rb-svg .sign { font-size: 26px; font-weight: 500; }
+.mul-dot { fill: var(--ink); }
+.op .mul-dot, .dot-sign.mul-dot { fill: var(--op-ink); }
+.op.done .mul-dot { fill: var(--muted); }
 .res { fill: var(--accent) !important; font-size: 23px !important; }
 .op .face { fill: var(--op); }
 .op text { fill: var(--op-ink); font-size: 24px; }

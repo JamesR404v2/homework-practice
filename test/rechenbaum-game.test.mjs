@@ -177,3 +177,14 @@ test('part 2 remembers the last attempt so a reloaded page can show it', () => {
   assert.equal(removePair(set, goto(atPart2(), 2), 0).state.q.removed, 0);
   assert.equal(compare(set, goto(atPart2(), 3), '<').state.q.picked, '<');
 });
+
+test('a multiplication question: Punkt vor Strich when tapping, and the left-to-right mistake when answering', () => {
+  const mul = { ...set, order: ['20 + 3 * 5'] };
+  const s = start(newRun(mul, keep));
+  const blocked = tapOp(mul, s, opAt('20 + 3 * 5', 0));
+  assert.deepEqual(blocked.outcome, { type: 'blocked', reason: 'dot-before-dash', at: opAt('20 + 3 * 5', 0) });
+  let t = tapOp(mul, s, opAt('20 + 3 * 5', 1)).state;
+  t = tapOp(mul, t, opAt('20 + 3 * 5', 0)).state;
+  assert.deepEqual(answer(mul, t, 115).outcome, { type: 'wrong', reason: 'ignored-dot-before-dash' });
+  assert.deepEqual(answer(mul, t, 35).outcome, { type: 'solved', stars: 3, value: 35 });
+});

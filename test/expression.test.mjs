@@ -16,7 +16,7 @@ test('tokenize reads numbers, plus, both minus signs and brackets', () => {
 });
 
 test('tokenize rejects anything else', () => {
-  assert.throws(() => tokenize('3 * 4'));
+  assert.throws(() => tokenize('12 : 4'));
 });
 
 test('without brackets the expression is computed left to right', () => {
@@ -92,4 +92,51 @@ test('bracketPairs and withoutPair find and remove a bracket pair', () => {
   assert.deepEqual(bracketPairs(tokens), [[2, 6], [8, 12]]);
   assert.equal(format(withoutPair(tokens, 1)), '74 + (12 + 88) − 30 + 5');
   assert.equal(format(withoutPair(tokens, 0)), '74 + 12 + 88 − (30 + 5)');
+});
+
+// Punkt vor Strich ------------------------------------------------------------------------------------------
+
+test('tokenize reads *, · and × as multiplication', () => {
+  assert.deepEqual(tokenize('2*3·4×5').filter((t) => t.t === 'op').map((t) => t.v), ['*', '*', '*']);
+});
+
+test('multiplication binds tighter than + and −, brackets override it', () => {
+  assert.equal(evaluate(P('2 + 3 * 4').root), 14);
+  assert.equal(evaluate(P('(2 + 3) * 4').root), 20);
+  assert.equal(evaluate(P('20 - 8 + 3 * 4').root), 24);
+  assert.equal(evaluate(P('100 - (6 + 4) * 7').root), 30);
+});
+
+test('parse without precedence computes strictly left to right (the typical mistake)', () => {
+  assert.equal(evaluate(parse(tokenize('2 + 3 * 4'), { precedence: false })), 20);
+  assert.equal(evaluate(parse(tokenize('(2 + 3) * 4'), { precedence: false })), 20);
+});
+
+test('readyOps: multiplications first, even when the + or − before them could be computed', () => {
+  const { tokens, root } = P('20 - 8 + 3 * 4');
+  assert.deepEqual(readyOps(root, []), [opAt(tokens, 2)]);
+  assert.deepEqual(readyOps(root, [opAt(tokens, 2)]), [opAt(tokens, 0)]);
+});
+
+test('readyOps: two separate multiplications may be done in either order', () => {
+  const { tokens, root } = P('3 * 8 + 4 * 6');
+  assert.deepEqual(readyOps(root, []), [opAt(tokens, 0), opAt(tokens, 2)]);
+});
+
+test('readyOps: Punkt vor Strich only counts inside the same bracket', () => {
+  const { tokens, root } = P('(2 + 3) + (4 * 5)');
+  assert.deepEqual(readyOps(root, []), [opAt(tokens, 0), opAt(tokens, 2)]);
+});
+
+test('blockReason: Punkt vor Strich, and several multiplications left to right', () => {
+  const a = P('20 - 8 + 3 * 4');
+  assert.equal(blockReason(a.root, [], opAt(a.tokens, 0)), 'dot-before-dash');
+  const b = P('4 * 5 * 3 - 15');
+  assert.equal(blockReason(b.root, [], opAt(b.tokens, 1)), 'left-to-right');
+  assert.equal(blockReason(b.root, [], opAt(b.tokens, 2)), 'dot-before-dash');
+});
+
+test('orderValues and format handle multiplication', () => {
+  assert.deepEqual([...orderValues(tokenize('2 + 3 * 4'))].sort((x, y) => x - y), [14, 20]);
+  assert.equal(format(tokenize('(2+3)*4')), '(2 + 3) · 4');
 });
