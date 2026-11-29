@@ -1,7 +1,7 @@
 // DOM adapter for the Rechenbaum game. Renders a question set into `root`; progress lives in localStorage.
 // A run in progress survives a reload; any other page load starts a freshly shuffled run.
 import {
-  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, stepAnswer, next, toPart2, summary, MAX_STARS,
+  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, stepAnswer, next, toPart2, summary, livesOf, MAX_STARS,
 } from './rechenbaum-game.js';
 import { plan } from './distributive.js';
 import { tokenize, parse, evaluate, withBracket, withoutPair, bracketPairs, format } from './expression.js';
@@ -98,8 +98,8 @@ function svgFrame(width, height, ...kids) {
   }, ...kids);
 }
 
-// Each question starts with MAX_STARS lives, shown as hearts; every heart left at the end becomes a coin,
-// and the coins are the score. U+FE0E asks for the text heart, so iOS does not swap in a fixed-colour emoji.
+// Lives are shown as hearts and carry over between questions (+1 per solved question); every heart left when a
+// question is solved becomes a coin, and the coins are the score. U+FE0E asks for the text heart, so iOS does not swap in a fixed-colour emoji.
 const HEART = '♥\uFE0E';
 const coin = (attrs = {}) => h('span', { class: 'coin', 'aria-hidden': 'true', ...attrs });
 const livesText = (n) => h('span', { class: 'lives', 'aria-label': `${n} von ${MAX_STARS} Leben` },
@@ -358,7 +358,7 @@ export function mount(root, set) {
   }
 
   function cardHead(c) {
-    const left = Math.max(0, MAX_STARS - c.q.mistakes);
+    const left = livesOf(state);
     return h('div', { class: 'card-head' }, h('p', { class: 'num' }, `Aufgabe ${c.number}`),
       h('span', { class: c.stage === 'solved' ? 'won' : '' }, livesText(left)));
   }
@@ -494,7 +494,7 @@ export function mount(root, set) {
         h('li', {}, 'Klammern zuerst (bei Klammer in Klammer: die innere zuerst).'),
         h('li', {}, 'Punkt vor Strich: Mal und Geteilt vor Plus und Minus.'),
         h('li', {}, 'Sonst von links nach rechts.'))),
-      h('p', { class: 'help' }, `Jede Aufgabe startet mit ${MAX_STARS} Leben ${HEART.repeat(MAX_STARS)}. Jeder Fehler kostet ein Leben. Für jedes Herz, das übrig bleibt, bekommst du eine Münze.`,
+      h('p', { class: 'help' }, `Du startest mit ${MAX_STARS} Leben ${HEART.repeat(MAX_STARS)}. Jeder Fehler kostet ein Leben, jede richtige Aufgabe gibt dir ein Leben zurück (höchstens ${MAX_STARS}). Für jedes Herz, das du bei einer richtigen Aufgabe noch hast, bekommst du eine Münze.`,
         ...(best ? [' Dein Rekord: ', coin(), ` ${best}`] : [])),
       h('button', { class: 'next', onclick: begin }, 'Los geht’s'));
   }

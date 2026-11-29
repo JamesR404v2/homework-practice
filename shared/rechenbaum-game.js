@@ -13,6 +13,10 @@ import { plan } from './distributive.js';
 
 export const MAX_STARS = 3;
 
+// Lives carry over between questions: a mistake costs one, each solved question gives one back (up to MAX_STARS).
+// Runs saved before this rule have no `lives` and count as full.
+export const livesOf = (state) => state.lives ?? MAX_STARS;
+
 const freshQ = () => ({ done: [], step: 0, mistakes: 0, solved: false });
 
 function shuffled(n, rng) {
@@ -27,7 +31,7 @@ function shuffled(n, rng) {
 export function newRun(set, rng = Math.random) {
   return {
     part: 'intro', order1: shuffled(set.order.length, rng), order2: shuffled(set.brackets.length, rng),
-    i: 0, q: freshQ(), stars: [], streak: 0, bestStreak: 0,
+    i: 0, q: freshQ(), lives: MAX_STARS, stars: [], streak: 0, bestStreak: 0,
   };
 }
 
@@ -52,10 +56,12 @@ export function current(set, state) {
 
 const ignored = (state) => ({ state, outcome: { type: 'ignored' } });
 const withQ = (state, patch) => ({ ...state, q: { ...state.q, ...patch } });
-const mistake = (state, outcome, patch = {}) => ({ state: withQ(state, { mistakes: state.q.mistakes + 1, ...patch }), outcome });
+const mistake = (state, outcome, patch = {}) => ({
+  state: { ...withQ(state, { mistakes: state.q.mistakes + 1, ...patch }), lives: Math.max(0, livesOf(state) - 1) }, outcome,
+});
 
 function solved(state, extra) {
-  const stars = Math.max(0, MAX_STARS - state.q.mistakes);
+  const stars = livesOf(state);
   const streak = state.q.mistakes === 0 ? state.streak + 1 : 0;
   return {
     state: { ...withQ(state, { solved: true }), stars: [...state.stars, stars], streak, bestStreak: Math.max(state.bestStreak, streak) },
@@ -161,7 +167,7 @@ export function stepAnswer(set, state, input) {
 export function next(set, state) {
   if (current(set, state).stage !== 'solved') return ignored(state);
   const i = state.i + 1;
-  const base = { ...state, i, q: freshQ() };
+  const base = { ...state, i, q: freshQ(), lives: Math.min(MAX_STARS, livesOf(state) + 1) };
   if (state.part === 'order' && i === state.order1.length) return { state: { ...base, part: 'break', i: 0 }, outcome: { type: 'break' } };
   if (state.part === 'brackets' && i === state.order2.length) return { state: { ...base, part: 'done', i: 0 }, outcome: { type: 'done' } };
   return { state: base, outcome: { type: 'next' } };

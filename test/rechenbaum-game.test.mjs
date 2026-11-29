@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, stepAnswer, next, toPart2, summary,
+  newRun, start, current, tapOp, answer, placeBracket, removePair, compare, stepAnswer, next, toPart2, summary, livesOf,
 } from '../shared/rechenbaum-game.js';
 import { tokenize } from '../shared/expression.js';
 
@@ -223,4 +223,25 @@ test('Ausklammern: tapping a number that is not in both parts is a slip, tapping
 
 test('stepAnswer does nothing on other kinds of questions', () => {
   assert.equal(stepAnswer(set, atPart2(), 0).outcome.type, 'ignored');
+});
+
+test('lives carry over: a mistake costs one, each solved question gives one back, never above 3', () => {
+  let s = tapped(0);
+  assert.equal(livesOf(s), 3);
+  s = answer(set, s, 1).state; // wrong
+  s = answer(set, s, 1).state; // wrong
+  assert.equal(livesOf(s), 1);
+  const r = answer(set, s, 57);
+  assert.equal(r.outcome.stars, 1); // coins = hearts left when solved
+  s = next(set, r.state).state;
+  assert.equal(livesOf(s), 2); // +1 for the correct answer, not back to 3
+  assert.equal(livesOf(next(set, answer(set, tapped(0), 57).state).state), 3); // capped
+});
+
+test('lives never go below zero and a run saved without lives counts as full', () => {
+  let s = tapped(1);
+  for (let k = 0; k < 5; k++) s = answer(set, s, 1).state;
+  assert.equal(livesOf(s), 0);
+  const { lives, ...old } = begun();
+  assert.equal(livesOf(old), 3);
 });
