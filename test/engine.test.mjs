@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, submit, tilesLeft } from '../shared/engine.js';
 
-// Tiny deck: 1 -> 2 -> 9 (finale). Trap 5 is caught by card 1, trap 6 by card 2.
+// Tiny deck: 1 -> 2 -> 9 (finale, answer 42). Trap 5 is caught by card 1, trap 6 by card 2.
 const deck = {
   start: 1,
   cards: {
@@ -10,7 +10,7 @@ const deck = {
     2: { kind: 'question', text: 'q2', answer: 9, traps: [6] },
     5: { kind: 'trap', note: 'note5' },
     6: { kind: 'trap', note: 'note6' },
-    9: { kind: 'finale', text: 'clear', cleanup: [{ text: 'c5', answer: 5 }, { text: 'c6', answer: 6 }] },
+    9: { kind: 'finale', text: 'last', answer: 42 },
   },
 };
 
@@ -29,11 +29,11 @@ test('correct answer discards the card and moves on', () => {
   assert.equal(tilesLeft(deck, state), 4);
 });
 
-test('answering the last question reaches the finale in cleanup phase', () => {
+test('answering the last route question reaches the finale, still playing', () => {
   let s = submit(deck, newGame(deck), 2).state;
   s = submit(deck, s, 9).state;
   assert.equal(s.current, 9);
-  assert.equal(s.phase, 'cleanup');
+  assert.equal(s.phase, 'play');
 });
 
 test('a trap number flips the trap card, counts a mistake, keeps the current card', () => {
@@ -66,26 +66,23 @@ test('flipping the same trap twice does not duplicate it', () => {
   assert.equal(s.mistakes, 2);
 });
 
-test('cleanup clears trap cards in any order and ends with the table empty', () => {
-  let s = newGame(deck);
+test('answering the finale correctly ends the game with the table empty', () => {
+  let s = submit(deck, newGame(deck), 5).state;
   s = submit(deck, s, 2).state;
   s = submit(deck, s, 9).state;
-  let r = submit(deck, s, 6);
-  assert.deepEqual(r.outcome, { type: 'cleared', id: 6, note: 'note6' });
-  assert.equal(r.state.phase, 'cleanup');
-  assert.equal(tilesLeft(deck, r.state), 2);
-  r = submit(deck, r.state, 5);
-  assert.deepEqual(r.outcome, { type: 'cleared', id: 5, note: 'note5' });
+  const r = submit(deck, s, 42);
+  assert.deepEqual(r.outcome, { type: 'correct' });
   assert.equal(r.state.phase, 'done');
   assert.equal(tilesLeft(deck, r.state), 0);
 });
 
-test('cleanup ignores a wrong or already cleared answer', () => {
+test('a wrong finale answer counts a mistake and stays on the finale', () => {
   let s = submit(deck, newGame(deck), 2).state;
   s = submit(deck, s, 9).state;
-  s = submit(deck, s, 5).state;
   const { state, outcome } = submit(deck, s, 5);
   assert.deepEqual(outcome, { type: 'nothing' });
+  assert.equal(state.current, 9);
+  assert.equal(state.phase, 'play');
   assert.equal(state.mistakes, 1);
 });
 

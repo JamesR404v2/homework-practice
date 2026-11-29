@@ -2,7 +2,8 @@
 import { newGame, submit, tilesLeft } from './engine.js';
 
 const keyFor = (deck) => `homework-practice:${deck.id}`;
-const PHASES = ['play', 'cleanup', 'done'];
+const CONFETTI = ['#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#4361ee', '#b5179e'];
+const PHASES = ['play', 'done'];
 
 function load(deck) {
   try {
@@ -37,15 +38,14 @@ export function mount(root, deck) {
     trapShown = null;
     if (outcome.type === 'trap') trapShown = outcome.id;
     msg = outcome.type === 'nothing' ? { text: 'Diese Zahl führt zu keiner Karte.', kind: '' }
-      : outcome.type === 'cleared' ? { text: `Karte ${outcome.id} abgelegt. Das war eine Falle: ${outcome.note}`, kind: 'cleared' }
       : { text: '', kind: '' };
     render(true);
   };
 
-  const answerForm = (label) => {
+  const answerForm = (label, button = 'Karte nehmen') => {
     const input = h('input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off', 'aria-label': label, enterkeyhint: 'go' });
     const form = h('form', { onsubmit: (e) => { e.preventDefault(); if (input.value.trim() !== '') act(Number(input.value)); } },
-      input, h('button', { type: 'submit' }, 'Karte nehmen'));
+      input, h('button', { type: 'submit' }, button));
     return { form, input };
   };
 
@@ -60,21 +60,16 @@ export function mount(root, deck) {
         h('button', { onclick: () => { trapShown = null; render(true); } }, 'Zurück zur Frage')) };
     }
     if (state.phase === 'done') {
-      return { node: h('section', { class: 'card' },
+      return { node: h('section', { class: 'card done' },
+        h('div', { class: 'confetti', 'aria-hidden': 'true' }, ...Array.from({ length: 40 }, (_, k) => h('i', {
+          style: `left:${(k * 37) % 100}%;background:${CONFETTI[k % CONFETTI.length]};animation-delay:${(k % 8) * 0.15}s;animation-duration:${1.8 + (k % 5) * 0.3}s`,
+        }))),
         h('p', { class: 'num' }, 'Fall gelöst'),
-        h('p', { class: 'big' }, 'Der Tisch ist leer.'),
+        h('p', { class: 'big' }, 'Geschafft! Alle Karten sind abgelegt.'),
         h('p', {}, `Verrechnet: ${state.mistakes}`),
         h('button', { onclick: restart }, 'Nochmal spielen')) };
     }
-    const { form, input } = answerForm('Nummer der nächsten Karte');
-    if (state.phase === 'cleanup') {
-      const open = cur.cleanup.filter((c) => !state.cleared.includes(c.answer));
-      return { input, node: h('section', { class: 'card' },
-        h('p', { class: 'num' }, `Karte ${state.current}`),
-        h('p', { class: 'question' }, cur.text),
-        h('ol', { class: 'cleanup' }, ...open.map((c) => h('li', {}, c.text))),
-        form) };
-    }
+    const { form, input } = cur.kind === 'finale' ? answerForm('Antwort', 'Antworten') : answerForm('Nummer der nächsten Karte');
     return { input, node: h('section', { class: 'card' },
       h('p', { class: 'num' }, `Karte ${state.current}`),
       h('p', { class: 'question' }, cur.text),

@@ -56,21 +56,8 @@ export function validateDeck(deck) {
     errors.push(`route ends at card ${at}, not at the finale`);
   }
 
-  // Cleanup: every trap cleared exactly once, nothing else targeted.
-  if (finales.length === 1) {
-    const cleanup = cards[finales[0]].cleanup ?? [];
-    const targeted = cleanup.map((c) => c.answer);
-    for (const c of cleanup) {
-      if (!cards[c.answer] || cards[c.answer].kind !== 'trap') {
-        errors.push(`cleanup answer ${c.answer} is not a trap card`);
-      }
-      checkExpr(`cleanup ${c.answer}`, c.expr, c.answer);
-    }
-    if (new Set(targeted).size !== targeted.length) errors.push('cleanup targets the same trap twice');
-    for (const t of traps) {
-      if (!targeted.includes(t)) errors.push(`trap ${t} is not cleared by any cleanup question`);
-      if (!trapOwners.has(t)) errors.push(`trap ${t} is not caught by any question`);
-    }
-  }
+  // The finale is a normal question, and every trap must be catchable.
+  if (finales.length === 1) checkExpr(`finale ${finales[0]}`, cards[finales[0]].expr, cards[finales[0]].answer);
+  for (const t of traps) if (!trapOwners.has(t)) errors.push(`trap ${t} is not caught by any question`);
   return errors;
 }

@@ -8,7 +8,7 @@ const good = () => ({
     1: { kind: 'question', text: 'q1', expr: '2', answer: 2, traps: [5] },
     2: { kind: 'question', text: 'q2', expr: '4+5', answer: 9 },
     5: { kind: 'trap', note: 'n' },
-    9: { kind: 'finale', text: 'f', cleanup: [{ text: 'c', expr: '2+3', answer: 5 }] },
+    9: { kind: 'finale', text: 'f', expr: '2+3', answer: 5 },
   },
 });
 
@@ -36,14 +36,14 @@ test('flags a route loop', () => {
   assert.match(validateDeck(d).join('\n'), /loop/);
 });
 
-test('flags a trap that no cleanup question clears', () => {
-  const d = good(); d.cards[7] = { kind: 'trap', note: 'n' }; d.cards[1].traps = [5, 7];
-  assert.match(validateDeck(d).join('\n'), /trap 7.*cleanup/);
+test('flags a finale whose answer does not match its expression', () => {
+  const d = good(); d.cards[9].expr = '2+2';
+  assert.match(validateDeck(d).join('\n'), /finale 9.*expr/);
 });
 
-test('flags a cleanup question that targets a non-trap card', () => {
-  const d = good(); d.cards[9].cleanup[0].answer = 2; d.cards[9].cleanup[0].expr = '2';
-  assert.match(validateDeck(d).join('\n'), /cleanup.*2.*not a trap/);
+test('flags a trap that no question catches', () => {
+  const d = good(); d.cards[7] = { kind: 'trap', note: 'n' };
+  assert.match(validateDeck(d).join('\n'), /trap 7.*not caught/);
 });
 
 test('flags a trap shared by two questions or equal to the correct answer', () => {

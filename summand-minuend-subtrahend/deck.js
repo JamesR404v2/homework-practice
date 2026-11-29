@@ -62,16 +62,8 @@ export const deck = {
     24: { kind: 'trap', expr: '24', note: 'Du hast den Subtrahenden angegeben, gefragt war der Minuend.' },
     20: { kind: 'trap', expr: '20', note: 'Du hast den 2. Summanden angegeben, gefragt war der 1. Summand.' },
     99: {
-      kind: 'finale',
-      text: 'Fast geschafft. Auf dem Tisch liegen noch die Fallenkarten. Beantworte die Fragen: Jede Antwort ist die Nummer einer Karte, die du ablegen kannst.',
-      cleanup: [
-        { expr: '63-16', answer: 47, text: 'Der Wert der Summe ist 63. Der 2. Summand ist 16. Wie groß ist der 1. Summand?' },
-        { expr: '40+50', answer: 90, text: 'Der Subtrahend ist 40. Der Wert der Differenz ist 50. Wie groß ist der Minuend?' },
-        { expr: '58+25', answer: 83, text: 'Der 1. Summand ist 58, der 2. Summand ist 25. Wie groß ist der Wert der Summe?' },
-        { expr: '75-50', answer: 25, text: 'Der Minuend ist 75, der Subtrahend ist 50. Wie groß ist der Wert der Differenz?' },
-        { expr: '40-16', answer: 24, text: 'Der Wert der Summe ist 40. Der 1. Summand ist 16. Wie groß ist der 2. Summand?' },
-        { expr: '56-36', answer: 20, text: 'Der Minuend ist 56. Der Wert der Differenz ist 36. Wie groß ist der Subtrahend?' },
-      ],
+      kind: 'finale', expr: '120-45', answer: 75,
+      text: 'Letzte Frage! Der Minuend ist 120. Der Subtrahend ist 45. Wie groß ist der Wert der Differenz?',
     },
   },
 };

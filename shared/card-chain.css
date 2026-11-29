@@ -44,8 +44,13 @@ button {
 button.link { background: none; color: var(--muted); font-weight: 400; padding: 8px 0; text-decoration: underline; }
 .msg { min-height: 1.5em; margin: 12px 0 0; color: var(--muted); }
 .msg.cleared { color: var(--ok); }
-ol.cleanup { padding-left: 1.4em; margin: 0 0 18px; }
-ol.cleanup li { margin: 0 0 10px; }
+.card.done { position: relative; overflow: hidden; }
+.confetti i {
+  position: absolute; top: -20px; width: 9px; height: 14px; pointer-events: none;
+  animation: fall 2.4s ease-in forwards;
+}
+@keyframes fall { to { transform: translateY(420px) rotate(720deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
 footer { margin-top: 20px; text-align: center; }
 .list { list-style: none; padding: 0; }
 .list a { display: block; padding: 16px; margin: 0 0 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none; font-weight: 600; }

@@ -15,10 +15,9 @@ test('every question names at least one German term it is practising', () => {
   }
 });
 
-test('the right route plus cleanup empties the table with zero mistakes', () => {
+test('the right route through the finale empties the table with zero mistakes', () => {
   let s = newGame(deck);
   while (s.phase === 'play') s = submit(deck, s, deck.cards[s.current].answer).state;
-  for (const c of deck.cards[s.current].cleanup) s = submit(deck, s, c.answer).state;
   assert.equal(s.phase, 'done');
   assert.equal(tilesLeft(deck, s), 0);
   assert.equal(s.mistakes, 0);

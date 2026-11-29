@@ -11,8 +11,8 @@ Small browser practice games for school topics. Static site, no build step, host
 ## Card-chain format
 
 Each question's answer is the number of the next card. A wrong-but-plausible answer is a `trap` card.
-The `finale` card asks one cleanup question per trap; clearing them all empties the table.
-`expr` on every question, trap and cleanup item re-computes its number, so `npm test` catches a wrong deck.
+The `finale` card is a normal last question (`expr` + `answer`, no card number); answering it triggers confetti and ends the game.
+`expr` on every question, trap and the finale re-computes its number, so `npm test` catches a wrong deck.
 
 ## Rechenbaum format
 
